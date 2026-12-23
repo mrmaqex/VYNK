@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:background="@color/vynk_bg_dark"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dip">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dip"
+            android:tag="primary"
+            android:text="Reset your password"
+            android:textColor="@color/vynk_text_primary_dark"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvError"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dip"
+            android:tag="error"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/panelStep1"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dip"
+                android:tag="secondary"
+                android:text="Enter your account email. We will send you a recovery code."
+                android:textSize="14sp" />
+
+            <TextView
+                style="@style/VynkLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dip"
+                android:tag="secondary"
+                android:text="Email" />
+
+            <EditText
+                android:id="@+id/etRecoverEmail"
+                style="@style/VynkInput"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:hint="you@example.com"
+                android:inputType="textEmailAddress"
+                android:maxLength="120" />
+
+            <Button
+                android:id="@+id/btnSendCode"
+                style="@style/VynkButton"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dip"
+                android:tag="onprimary"
+                android:text="Send recovery code" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/panelStep2"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvSentInfo"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dip"
+                android:tag="secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                style="@style/VynkLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dip"
+                android:tag="secondary"
+                android:text="Recovery code from the email" />
+
+            <EditText
+                android:id="@+id/etCode"
+                style="@style/VynkInput"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:hint="6-digit code"
+                android:inputType="number"
+                android:maxLength="10" />
+
+            <TextView
+                style="@style/VynkLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dip"
+                android:tag="secondary"
+                android:text="New password" />
+
+            <EditText
+                android:id="@+id/etRecoverPassword"
+                style="@style/VynkInput"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:hint="At least 6 characters"
+                android:inputType="textPassword"
+                android:maxLength="100" />
+
+            <TextView
+                style="@style/VynkLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dip"
+                android:tag="secondary"
+                android:text="Confirm new password" />
+
+            <EditText
+                android:id="@+id/etRecoverConfirm"
+                style="@style/VynkInput"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:hint="Repeat the new password"
+                android:inputType="textPassword"
+                android:maxLength="100" />
+
+            <Button
+                android:id="@+id/btnResetPassword"
+                style="@style/VynkButton"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dip"
+                android:tag="onprimary"
+                android:text="Set new password" />
+
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dip"
+            android:tag="muted"
+            android:text="Tip: the project owner must add {{ .Token }} to the Reset Password email template in Supabase (see docs/SUPABASE_SETUP.md)."
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/btnBackToLogin"
+            style="@style/VynkButtonGhost"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dip"
+            android:tag="ghost"
+            android:text="Back to log in" />
+
+    </LinearLayout>
+</ScrollView>

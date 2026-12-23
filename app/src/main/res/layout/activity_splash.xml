@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:background="@color/vynk_bg_dark"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="24dip">
+
+    <ImageView
+        android:layout_width="132dip"
+        android:layout_height="132dip"
+        android:contentDescription="@string/app_name"
+        android:src="@drawable/ic_logo_square" />
+
+    <TextView
+        android:id="@+id/tvAppName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dip"
+        android:letterSpacing="0.12"
+        android:text="@string/app_name"
+        android:textColor="@color/vynk_text_primary_dark"
+        android:textSize="30sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvTagline"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dip"
+        android:tag="secondary"
+        android:text="@string/app_tagline"
+        android:textColor="@color/vynk_text_secondary_dark"
+        android:textSize="13sp" />
+
+    <ProgressBar
+        android:id="@+id/progress"
+        style="?android:attr/progressBarStyleSmall"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="28dip" />
+
+    <TextView
+        android:id="@+id/tvVersion"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dip"
+        android:tag="muted"
+        android:text="Version 0.1.0"
+        android:textColor="@color/vynk_text_secondary_dark"
+        android:textSize="12sp" />
+
+</LinearLayout>

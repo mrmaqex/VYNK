@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Vynk" parent="@android:style/Theme">
+        <item name="android:windowBackground">@color/vynk_bg_dark</item>
+        <item name="android:textColorPrimary">@color/vynk_text_primary_dark</item>
+        <item name="android:textColorSecondary">@color/vynk_text_secondary_dark</item>
+        <item name="android:textColorHint">@color/vynk_text_secondary_dark</item>
+        <item name="android:textColor">@color/vynk_text_primary_dark</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:listSelector">@color/vynk_bg_secondary_dark</item>
+    </style>
+
+    <style name="Theme.Vynk.Light" parent="@android:style/Theme.Light">
+        <item name="android:windowBackground">@color/vynk_bg_light</item>
+        <item name="android:textColorPrimary">@color/vynk_text_primary_light</item>
+        <item name="android:textColorSecondary">@color/vynk_text_secondary_light</item>
+        <item name="android:textColorHint">@color/vynk_text_secondary_light</item>
+        <item name="android:textColor">@color/vynk_text_primary_light</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:listSelector">@color/vynk_bg_light</item>
+    </style>
+
+    <style name="Theme.Vynk.Dialog" parent="@android:style/Theme.Dialog">
+        <item name="android:windowBackground">@color/vynk_bg_secondary_dark</item>
+        <item name="android:textColorPrimary">@color/vynk_text_primary_dark</item>
+        <item name="android:textColor">@color/vynk_text_primary_dark</item>
+    </style>
+
+    <style name="VynkButton">
+        <item name="android:background">@drawable/bg_button_primary</item>
+        <item name="android:textColor">@color/vynk_text_primary_dark</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:paddingTop">12dip</item>
+        <item name="android:paddingBottom">12dip</item>
+        <item name="android:paddingLeft">18dip</item>
+        <item name="android:paddingRight">18dip</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">46dip</item>
+    </style>
+
+    <style name="VynkButtonGhost">
+        <item name="android:background">@drawable/bg_button_ghost</item>
+        <item name="android:textColor">@color/vynk_text_primary_dark</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:paddingTop">12dip</item>
+        <item name="android:paddingBottom">12dip</item>
+        <item name="android:paddingLeft">18dip</item>
+        <item name="android:paddingRight">18dip</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">46dip</item>
+    </style>
+
+    <style name="VynkInput">
+        <item name="android:background">@drawable/bg_input</item>
+        <item name="android:textColor">@color/vynk_text_primary_dark</item>
+        <item name="android:textColorHint">@color/vynk_text_secondary_dark</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:padding">12dip</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <style name="VynkLabel">
+        <item name="android:textColor">@color/vynk_text_secondary_dark</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:paddingBottom">4dip</item>
+    </style>
+
+    <style name="VynkTitle">
+        <item name="android:textColor">@color/vynk_text_primary_dark</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="VynkRow">
+        <item name="android:background">@drawable/bg_card</item>
+        <item name="android:padding">14dip</item>
+        <item name="android:layout_marginBottom">8dip</item>
+        <item name="android:textColor">@color/vynk_text_primary_dark</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+</resources>

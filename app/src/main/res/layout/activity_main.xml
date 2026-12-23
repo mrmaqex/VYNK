@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:background="@color/vynk_bg_dark"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/topBar"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="14dip"
+        android:paddingRight="8dip"
+        android:paddingTop="10dip"
+        android:paddingBottom="8dip">
+
+        <ImageView
+            android:id="@+id/ivLogo"
+            android:layout_width="32dip"
+            android:layout_height="32dip"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/ic_logo_square" />
+
+        <LinearLayout
+            android:layout_width="0dip"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="10dip"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvAppName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name_upper"
+                android:textColor="@color/vynk_text_primary_dark"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvAppTag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="muted"
+                android:text="@string/app_tagline"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/btnSearch"
+            android:layout_width="42dip"
+            android:layout_height="42dip"
+            android:contentDescription="@string/search"
+            android:padding="9dip"
+            android:src="@drawable/ic_search" />
+
+        <ImageView
+            android:id="@+id/btnAdd"
+            android:layout_width="42dip"
+            android:layout_height="42dip"
+            android:contentDescription="@string/add"
+            android:padding="9dip"
+            android:src="@drawable/ic_add" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvBanner"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="12dip"
+        android:layout_marginRight="12dip"
+        android:layout_marginBottom="6dip"
+        android:gravity="center"
+        android:padding="7dip"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <FrameLayout
+        android:id="@+id/content"
+        android:layout_width="fill_parent"
+        android:layout_height="0dip"
+        android:layout_weight="1" />
+
+    <View
+        android:id="@+id/navDivider"
+        android:layout_width="fill_parent"
+        android:layout_height="1dip"
+        android:background="@color/vynk_divider_dark" />
+
+    <LinearLayout
+        android:id="@+id/bottomNav"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/vynk_bg_secondary_dark"
+        android:orientation="horizontal"
+        android:paddingTop="2dip"
+        android:paddingBottom="2dip" />
+</LinearLayout>
