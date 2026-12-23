@@ -27,11 +27,6 @@ public class ApiException extends Exception {
             if (lower.length() > 0) return m;
             return "No connection. Check your internet and try again.";
         }
-        if (m.contains("you_are_busy")) return "You are already in a call.";
-        if (m.contains("callee_busy")) return "This person is busy right now.";
-        if (m.contains("call_not_ringing")) return "This call is no longer ringing.";
-        if (m.contains("call_ended")) return "The call has ended.";
-        if (m.contains("call_not_found")) return "This call no longer exists.";
         if (m.equals("blocked") || lower.contains("blocked")) return "This user is not available.";
         if (m.contains("admin_required")) return "Only group admins can do this.";
         if (m.contains("not_a_member")) return "You are no longer a member of this chat.";

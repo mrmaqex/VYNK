@@ -28,33 +28,57 @@ public final class MediaCompressor {
 
     public static Bitmap decodeScaled(byte[] data, int maxDim) {
         if (data == null || data.length == 0) return null;
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
-        int w = bounds.outWidth;
-        int h = bounds.outHeight;
         int sample = 1;
-        while (w / (sample * 2) > maxDim || h / (sample * 2) > maxDim) {
-            sample *= 2;
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
+            int w = bounds.outWidth;
+            int h = bounds.outHeight;
+            if (maxDim > 0 && w > 0 && h > 0) {
+                while (w / sample > maxDim || h / sample > maxDim) {
+                    sample *= 2;
+                }
+            }
+        } catch (Throwable t) {
+            return null;
         }
-        BitmapFactory.Options opts = new BitmapFactory.Options();
-        opts.inSampleSize = sample;
-        Bitmap bmp = BitmapFactory.decodeByteArray(data, 0, data.length, opts);
-        if (bmp == null) return null;
-        int cw = bmp.getWidth();
-        int ch = bmp.getHeight();
-        float scale = 1f;
-        if (cw > maxDim || ch > maxDim) {
-            scale = Math.min((float) maxDim / cw, (float) maxDim / ch);
-        }
-        if (scale < 1f) {
-            int nw = Math.max(1, Math.round(cw * scale));
-            int nh = Math.max(1, Math.round(ch * scale));
-            Bitmap scaled = Bitmap.createScaledBitmap(bmp, nw, nh, true);
-            if (scaled != bmp) bmp.recycle();
-            bmp = scaled;
-        }
+        Bitmap bmp = decodeScaledAt(data, sample, maxDim);
+        if (bmp == null) bmp = decodeScaledAt(data, sample * 2, maxDim);
         return bmp;
+    }
+
+    private static Bitmap decodeScaledAt(byte[] data, int sample, int maxDim) {
+        Bitmap bmp = null;
+        try {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = Math.max(1, sample);
+            // Photos are re-encoded as JPEG, so 16-bit colour is enough and halves memory use.
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
+            bmp = BitmapFactory.decodeByteArray(data, 0, data.length, opts);
+            if (bmp == null) return null;
+            int cw = bmp.getWidth();
+            int ch = bmp.getHeight();
+            if (maxDim > 0 && (cw > maxDim || ch > maxDim)) {
+                float scale = Math.min((float) maxDim / cw, (float) maxDim / ch);
+                int nw = Math.max(1, Math.round(cw * scale));
+                int nh = Math.max(1, Math.round(ch * scale));
+                Bitmap scaled = Bitmap.createScaledBitmap(bmp, nw, nh, true);
+                if (scaled != bmp) {
+                    bmp.recycle();
+                    bmp = scaled;
+                }
+            }
+            return bmp;
+        } catch (Throwable t) {
+            if (bmp != null && !bmp.isRecycled()) {
+                try {
+                    bmp.recycle();
+                } catch (Throwable ignored) {
+                }
+            }
+            return null;
+        }
     }
 
     /** Compresses an image to JPEG, shrinking quality until it fits under maxBytes when possible. */

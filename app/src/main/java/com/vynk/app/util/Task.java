@@ -38,12 +38,25 @@ public final class Task {
                     }
                 } catch (final Throwable t) {
                     if (done != null) {
-                        final String msg = Errors.friendly(t);
-                        MAIN.post(new Runnable() {
-                            public void run() {
-                                done.onError(msg);
-                            }
-                        });
+                        // An OutOfMemoryError can leave too little heap for logging or formatting,
+                        // so the error text and the post are guarded: a second OOM must not crash the app.
+                        String text = "Something went wrong.";
+                        try {
+                            text = Errors.friendly(t);
+                        } catch (Throwable ignored) {
+                        }
+                        final String msg = text;
+                        try {
+                            MAIN.post(new Runnable() {
+                                public void run() {
+                                    try {
+                                        done.onError(msg);
+                                    } catch (Throwable ignored) {
+                                    }
+                                }
+                            });
+                        } catch (Throwable ignored) {
+                        }
                     }
                 }
             }

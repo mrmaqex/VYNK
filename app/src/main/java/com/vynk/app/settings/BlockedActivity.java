@@ -50,7 +50,7 @@ public class BlockedActivity extends ShellActivity {
         list.setVerticalScrollBarEnabled(false);
         wrap.addView(list, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.FILL_PARENT, FrameLayout.LayoutParams.FILL_PARENT));
         empty = new TextView(this);
-        empty.setText("You have not blocked anyone.\nBlocked users cannot message or call you, and you will not see their statuses.");
+        empty.setText("You have not blocked anyone.\nBlocked users cannot message you or see your statuses.");
         empty.setTextColor(colors.textSecondary);
         empty.setTextSize(14);
         empty.setGravity(Gravity.CENTER);

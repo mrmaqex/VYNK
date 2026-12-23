@@ -3,7 +3,6 @@ package com.vynk.app;
 import android.app.Application;
 
 import com.vynk.app.auth.AuthManager;
-import com.vynk.app.calling.CallManager;
 
 /** VYNK application entry point. */
 public class VynkApp extends Application {
@@ -15,7 +14,6 @@ public class VynkApp extends Application {
         super.onCreate();
         instance = this;
         AuthManager.init(this);
-        CallManager.init(this);
     }
 
     public static VynkApp get() {

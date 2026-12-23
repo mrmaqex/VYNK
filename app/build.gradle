@@ -14,14 +14,12 @@ android {
         applicationId "com.vynk.app"
         minSdkVersion 8
         targetSdkVersion 22
-        versionCode 4
+        versionCode 5
         versionName "0.1.0"
 
         buildConfigField "String", "VYNK_VERSION", "\"0.1.0\""
         buildConfigField "String", "SUPABASE_URL", "\"${vynkProp('VYNK_SUPABASE_URL', 'https://byfeumokioaxkithjkao.supabase.co')}\""
         buildConfigField "String", "SUPABASE_ANON_KEY", "\"${vynkProp('VYNK_SUPABASE_ANON_KEY', '')}\""
-        buildConfigField "String", "GATEWAY_URL", "\"${vynkProp('VYNK_GATEWAY_URL', '')}\""
-        buildConfigField "String", "RTC_GATEWAY_URL", "\"${vynkProp('VYNK_RTC_GATEWAY_URL', '')}\""
     }
 
     compileOptions {

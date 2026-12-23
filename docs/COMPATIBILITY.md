@@ -8,9 +8,9 @@ emulator (x86 images, KVM, headless) with the live Supabase project `byfeumokioa
 | Android | API | Emulator | Tested |
 | --- | --- | --- | --- |
 | 5.1.1 | 22 | 480×800, 240 dpi | Launch, login, session restore, 4 tabs, synced chats/groups, chat history, send text, receipts, dark/light theme, wallpapers, screenshots |
-| 4.4.2 | 19 | 480×800, 240 dpi | No gateway. Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, chat history, send text (stored in Supabase and visible on the 4.1.2 and 2.3.7 emulators). Earlier, with a local relay build: real voice call (see Finding 2) |
-| 4.1.2 | 16 | 480×800, 240 dpi | No gateway. Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list with the message from 4.4.2 |
-| 2.3.7 | 10 | 320×480, 160 dpi | No gateway. Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message from 4.4.2, opened a chat (messages render, typing works) and a profile, and opened all 14 secondary Settings/Status/Group/Contacts screens without crashes. Later build: text send, voice-note record/send, pending clock size and upload timing re-checked (Findings 5–7). Known display issue on the home screen (see Finding 3) |
+| 4.4.2 | 19 | 480×800, 240 dpi | Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, chat history, send text (stored in Supabase and visible on the 4.1.2 and 2.3.7 emulators) |
+| 4.1.2 | 16 | 480×800, 240 dpi | Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list with the message from 4.4.2. Build 5: opened a chat with a 3000×2250 photo message and opened that photo in the viewer, back to the chat, no crash |
+| 2.3.7 | 10 | 320×480, 160 dpi | Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message from 4.4.2, opened a chat (messages render, typing works) and a profile, and opened all 14 secondary Settings/Status/Group/Contacts screens without crashes. Build 4: text send, voice-note record/send, pending clock size and upload timing re-checked (Findings 5–7). Build 5: 800×600 and 3000×2250 photo messages are drawn in the chat and open in the viewer without a crash (Finding 8); the chat header has no call buttons. Known display issue on the home screen (see Finding 3) |
 | 2.2, 3.x, 4.0–4.0.3, 4.1–4.3 (other), 5.0 | 8–9, 11–15, 17–18, 20–21 | — | Not run. Built for API 8+; not verified on a device. |
 
 ## Finding 1: TLS on Android 2.2 – 4.4
@@ -54,33 +54,39 @@ of already verified certificate chains in `PinnedTrust`, HTTP keep-alive (connec
 disconnected after each successful request), outbox flush before the sync pull, no typing requests
 on API < 20, and profile refresh at most every 90 s on API < 20 (see Finding 6).
 
-## Finding 2: calls on Android 4.4.2
+## Finding 2: calling removed in build 5
 
-This test ran before the in-app TLS client was added, with a test APK built for a local HTTP relay
-(`RTC_DEV_ALLOW_ANY=1`, `PUBLIC_HOST=10.0.2.2`). The call code is unchanged since then; app traffic no
-longer uses the relay's HTTP proxy.
+VYNK 0.1.0 first shipped with voice and video calls: call signalling RPCs (`start_call`,
+`respond_call`, `end_call`, `post_call_signal`) and two tables (`calls`, `call_signals`) in Supabase,
+plus an optional Node.js UDP relay in `gateway/` for call audio. A voice call was verified once on
+Android 4.4.2 with a local relay (signalling, relay allocation, relay forwarding, PCMU RTP both
+ways). Video calls never sent the other person's video.
 
-1. Bob (on the emulator) opened the chat with Alice and tapped the voice call button.
-2. The relay log showed `rtc session created, ports=30096/30103, active=1`.
-3. The call screen showed "Calling…".
-4. A script logged in as Alice through the Supabase REST API, read the ringing call, called
-   `respond_call(p_accept => true)` and sent PCMU RTP packets to the relay's callee port.
-5. The emulator screen changed to "Connected · 00:05" with Mute, Speaker and End controls.
-6. The script received 25,518 RTP packets from the emulator through the relay (an early build sent
-   without pacing in the emulator's no-audio mode; `RtpSession` now paces one 20 ms frame per packet).
-7. The script called `end_call`; the call ended on the phone.
+Calling was removed in build 5 (`versionCode 5`): it was not useful enough and used Supabase quota
+(call rows and signals written on every call, the call screen polling `vynk_sync` every 0.7 – 1.5 s,
+and `expire_stale_calls()` run inside every sync).
 
-This proves signalling, relay allocation, relay forwarding and the PCMU RTP path on a real old Android
-version. It does not prove audio quality: the emulator ran with `-no-audio`. A two-device test on real
-phones is still needed.
+- Removed from the app: the `calling/` package, the call icons in the chat header, the Voice/Video
+  buttons on profiles, call and missed-call notifications, `CallStore`, the `CAMERA` and
+  `MODIFY_AUDIO_SETTINGS` permissions and the camera features, the `VYNK_RTC_GATEWAY_URL` /
+  `VYNK_GATEWAY_URL` build settings, and the `gateway/` directory.
+- Migration `20261223000600_vynk_remove_calling.sql` recreates `vynk_sync` without the `calls` and
+  `call_signals` fields and without the per-sync expire write, and drops the four call RPCs, their
+  helper functions and both call tables.
+- `SyncManager` sends the online `heartbeat` at most once per 30 s instead of on every sync, and the
+  smoke test no longer has the 14 call checks (107 checks remain).
 
 ## Finding 3: Android 2.3.7 display issue
 
-On the API 10 emulator Vynk installs, starts and logs in, and the chat list shows real data. However the
-top bar (logo, VYNK title, search/add) and the bottom tab labels were not drawn on the home screen; the
-tab icons, list and rows were. The same APK draws the full login screen, chat screen (including its
-header) and profile screen correctly on the same emulator. The cause is not found yet. Check on real
-Gingerbread hardware before trusting API 10 home-screen visuals.
+On the API 10 emulator Vynk installs, starts and logs in, and the chat list shows real data. On the first
+builds the top bar (logo, VYNK title, search/add) and the bottom tab labels were not drawn on the home
+screen; the tab icons, list and rows were. The same APK draws the full login screen, chat screen
+(including its header) and profile screen correctly on the same emulator. On a later boot with build 5
+the home screen rendered completely (title bar and tab labels included), so this looks like an
+intermittent emulator rendering glitch (`-gpu guest`, headless) rather than an app bug. The full-screen
+`ImageViewerActivity` window still captures as black on this emulator, even though its views are in the
+view tree, its buttons work and no error is logged. Check on real Gingerbread hardware before trusting
+API 10 screen captures of full-screen windows.
 
 ## Finding 4: Android 2.2 – 2.3 crash when opening a chat or a profile (fixed)
 
@@ -155,16 +161,61 @@ Hardening added in build 4 for the voice path:
 This is not a confirmed fix. If the phone still crashes, note the exact step (tapping the mic,
 tapping send after recording, or tapping the bubble) and, if possible, the logcat stack trace.
 
+## Finding 8: crash when opening a photo on Android 2.3 (fixed in build 5)
+
+A user on the Android 2.3 phone reported that opening a photo crashed the app again. The crash was
+reproduced on the API 10 emulator as soon as a large (3000×2250) photo message arrived in a chat:
+
+```
+java.lang.NoSuchElementException
+  at java.util.LinkedHashMap$LinkedHashIterator.nextEntry(LinkedHashMap.java:349)
+  at java.util.ArrayList.<init>(ArrayList.java:102)
+  at com.vynk.app.media.ImageLoader.memoryBytes(ImageLoader.java:41)
+  at com.vynk.app.media.ImageLoader$1.removeEldestEntry(ImageLoader.java:31)
+  at java.util.LinkedHashMap.addNewEntry(LinkedHashMap.java:185)
+  at java.util.HashMap.put(HashMap.java:412)
+```
+
+Cause: `ImageLoader` keeps decoded thumbnails and avatars in a `LinkedHashMap` with a size limit,
+and its `removeEldestEntry` callback iterated the whole map to add up the bytes. On Android 2.2 – 2.3
+(Dalvik) `LinkedHashMap.put` calls `removeEldestEntry` before the new entry is linked into the
+iteration order, so iterating the map inside the callback throws `NoSuchElementException`. Every
+photo that went into the image cache could trigger it, in the chat list and in the viewer.
+
+Changes in build 5:
+
+- `ImageLoader`: the byte total is kept in a counter (`memoryBytes`) updated on put and eviction; the
+  map is never iterated inside `removeEldestEntry`. Old entries are trimmed after the put.
+- `ImageLoader.decodeSampled` now really halves until the larger side is at most the requested size
+  (the old `>=` test left sample = 1 for photos like 2560×1920, a 19.7 MB bitmap on a 6.6 MB heap),
+  supports RGB_565, and retries once at half size after clearing the cache on out-of-memory.
+- `MediaCompressor.decodeScaled` (used when sending a photo) uses the same sampling and RGB_565.
+- `ImageViewerActivity` was rewritten: it decodes from a file on disk (local file, cached download,
+  or downloads once into the shared cache), at screen size (480 – 1280 px, RGB_565, about 0.3 – 1 MB),
+  does not keep the file bytes in memory while decoding, guards callbacks with `isFinishing()`,
+  catches errors in `onCreate` with a toast, and shows captions with `FIT_CENTER`. Received photos
+  now open in full resolution instead of the cached thumbnail.
+- `Task.run` guards error formatting and posting, `Errors.friendly` explains out-of-memory, and the
+  photo picker limit is 8 MB per photo.
+
+Checked on the API 10 emulator (6.6 MB heap): a 3000×2250 photo message is received, drawn in the
+chat list and opened in the viewer (decoded at 480×360 RGB_565), then back to the chat, with no crash
+and no OOM. The same flow was checked on the API 16 emulator. The emulator screenshot of the viewer
+window is black (see Finding 3), so the viewer was verified through the focused activity, view tree,
+heap use and back navigation, not by pixel.
+
 ## Things not verified in this session
 
 - Froyo (API 8), other Honeycomb/Ice Cream Sandwich versions, and API 20 – 21.
 - A physical old phone: all results above come from emulators. No real device was available. The slow
-  send, the big clock and the voice-note crash were reported on a real Android 2.3 phone; only the
-  first two findings are confirmed fixed on the emulator, the voice-note crash was not reproduced.
-- A public call relay deployment (only a local relay was used for the call test in Finding 2).
+  send, the big pending clock, the voice-note crash and the photo crash were reported on a real
+  Android 2.3 phone; the first two and the photo crash are fixed and checked on the API 10 emulator,
+  the voice-note crash did not reproduce there (hardening added, Finding 7).
 - Media picking, status publishing and viewing, group admin changes, notifications, phone contact
   sync, password recovery — backend covered by `scripts/backend-smoke-test.sh`, UI not clicked
   through in this session. Voice-note record/send/pending was clicked through on the API 10 emulator
-  (emulator audio is silent; heard playback on real hardware was not tested).
-- Remote video in video calls: not implemented in 0.1.0.
+  (emulator audio is silent; heard playback on real hardware was not tested). Opening photo messages
+  from the chat was clicked through on the API 10 and API 16 emulators.
+- The SQL migration `20261223000600_vynk_remove_calling.sql` is written but was not applied to the
+  live Supabase project in this session; the app already ignores calls and works without it.
 - Audio quality on real hardware.

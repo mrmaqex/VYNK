@@ -6,7 +6,6 @@ import android.os.Looper;
 
 import com.vynk.app.VynkApp;
 import com.vynk.app.auth.AuthManager;
-import com.vynk.app.database.CallStore;
 import com.vynk.app.database.ConversationStore;
 import com.vynk.app.database.MessageStore;
 import com.vynk.app.database.ProfileStore;
@@ -31,7 +30,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Lightweight sync: one vynk_sync RPC returns every change (conversations, messages, receipts,
- * typing, calls), then the outbox sends queued messages. All jobs run on one serial thread.
+ * typing), then the outbox sends queued messages. All jobs run on one serial thread.
  */
 public final class SyncManager {
     public static final String ACTION_SYNC_DONE = "com.vynk.app.ACTION_SYNC_DONE";
@@ -41,16 +40,11 @@ public final class SyncManager {
         void onSyncFinished(boolean ok, String error);
     }
 
-    public interface CallEvents {
-        void onRingingCall(String callId);
-        void onCallUpdated(String callId);
-        void onCallSignal(JSONObject signal);
-        void onMissedCall(String callId);
-    }
-
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<Listener>();
-    private static volatile CallEvents callEvents;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    /** Online heartbeat is sent at most once per 30 s to save mobile data and backend quota. */
+    private static final long HEARTBEAT_EVERY_MS = 30000L;
+    private static long lastHeartbeatAt = 0L;
     private static boolean rerun = false;
     private static boolean running = false;
 
@@ -63,10 +57,6 @@ public final class SyncManager {
 
     public static void removeListener(Listener l) {
         LISTENERS.remove(l);
-    }
-
-    public static void setCallEvents(CallEvents events) {
-        callEvents = events;
     }
 
     /** Requests one full cycle: pull changes, send queued messages, update presence. */
@@ -97,7 +87,11 @@ public final class SyncManager {
                             if (error == null) error = com.vynk.app.util.Errors.friendly(t);
                         }
                         try {
-                            VynkApi.rpcVoid("heartbeat", new JSONObject().put("p_online", true));
+                            long nowMs = System.currentTimeMillis();
+                            if (nowMs - lastHeartbeatAt > HEARTBEAT_EVERY_MS || nowMs < lastHeartbeatAt) {
+                                lastHeartbeatAt = nowMs;
+                                VynkApi.rpcVoid("heartbeat", new JSONObject().put("p_online", true));
+                            }
                         } catch (Throwable ignored) {
                         }
                         ok = error == null;
@@ -210,59 +204,7 @@ public final class SyncManager {
         // 5. Typing indicators
         SyncStore.replaceTyping(app, res.optJSONArray("typing"));
 
-        // 6. Calls + signals
-        JSONArray calls = res.optJSONArray("calls");
-        String ringingId = null;
-        String missedId = null;
-        Set<String> updatedCalls = new HashSet<String>();
-        if (calls != null) {
-            for (int i = 0; i < calls.length(); i++) {
-                JSONObject o = calls.optJSONObject(i);
-                if (o == null) continue;
-                com.vynk.app.calling.Call call = CallStore.upsert(app, o);
-                if (call == null) continue;
-                updatedCalls.add(call.id);
-                if (myId.equals(call.calleeId) && "ringing".equals(call.status) && call.createdAt > now - 60000L) {
-                    String seen = SyncStore.kvGet(app, "call_seen_" + call.id);
-                    if (seen == null) {
-                        SyncStore.kvPut(app, "call_seen_" + call.id, "1");
-                        ringingId = call.id;
-                    }
-                }
-                if (myId.equals(call.calleeId) && "missed".equals(call.status) && call.endedAt > now - 300000L) {
-                    String seen = SyncStore.kvGet(app, "missed_seen_" + call.id);
-                    if (seen == null) {
-                        SyncStore.kvPut(app, "missed_seen_" + call.id, "1");
-                        missedId = call.id;
-                    }
-                }
-            }
-        }
-        JSONArray signals = res.optJSONArray("call_signals");
-        if (signals != null) {
-            long lastSignal = 0L;
-            try {
-                String ls = SyncStore.kvGet(app, "last_signal_id");
-                if (ls != null) lastSignal = Long.parseLong(ls);
-            } catch (Throwable ignored) {
-            }
-            long maxId = lastSignal;
-            for (int i = 0; i < signals.length(); i++) {
-                JSONObject s = signals.optJSONObject(i);
-                if (s == null) continue;
-                long sid = s.optLong("id", 0L);
-                if (sid > maxId) maxId = sid;
-                if (sid > lastSignal && callEvents != null) {
-                    try {
-                        callEvents.onCallSignal(s);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-            if (maxId > lastSignal) SyncStore.kvPut(app, "last_signal_id", String.valueOf(maxId));
-        }
-
-        // 7. Contacts and blocks
+        // 6. Contacts and blocks
         SyncStore.replaceContacts(app, res.optJSONArray("contacts"), myId);
         SyncStore.replaceBlocked(app, res.optJSONArray("blocks"));
         for (com.vynk.app.contacts.Contact ct : SyncStore.listContacts(app)) {
@@ -334,30 +276,6 @@ public final class SyncManager {
                 title = peer == null ? "Vynk" : peer.nameOrUsername();
                 String preview = list.size() > 1 ? (list.size() + " new messages") : Message.previewText(app, last);
                 VynkNotificationManager.notifyMessage(app, conv, title, preview, null);
-            }
-        }
-
-        // 11. Call events (UI / CallManager reacts)
-        final CallEvents ce = callEvents;
-        if (ce != null) {
-            for (String id : updatedCalls) {
-                try {
-                    ce.onCallUpdated(id);
-                } catch (Throwable ignored) {
-                }
-            }
-            if (ringingId != null) {
-                final String rid = ringingId;
-                try {
-                    ce.onRingingCall(rid);
-                } catch (Throwable ignored) {
-                }
-            }
-            if (missedId != null) {
-                try {
-                    ce.onMissedCall(missedId);
-                } catch (Throwable ignored) {
-                }
             }
         }
     }

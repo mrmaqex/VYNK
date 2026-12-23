@@ -16,7 +16,6 @@ public final class Prefs {
     public static final String KEY_SYNC_INTERVAL = "sync_interval";
     public static final String KEY_SYNC_ENABLED = "sync_enabled";
     public static final String KEY_DEFAULT_STATUS_PRIVACY = "status_privacy";
-    public static final String KEY_LAST_CALL_GATEWAY_WARNED = "call_gateway_warned";
 
     private Prefs() {
     }

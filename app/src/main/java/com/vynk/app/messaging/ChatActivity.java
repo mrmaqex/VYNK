@@ -32,7 +32,6 @@ import android.widget.TextView;
 
 import com.vynk.app.R;
 import com.vynk.app.auth.AuthManager;
-import com.vynk.app.calling.CallActivity;
 import com.vynk.app.database.ConversationStore;
 import com.vynk.app.database.MessageStore;
 import com.vynk.app.database.ProfileStore;
@@ -63,7 +62,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Conversation screen: messages, replies, editing, media, voice notes, typing and calls. */
+/** Conversation screen: messages, replies, editing, media, voice notes and typing. */
 public class ChatActivity extends BaseActivity implements SyncManager.Listener, VoicePlayer.Listener, MessageAdapter.Callbacks {
     public static final String EXTRA_CONVERSATION_ID = "conversation_id";
     /** Conversation currently visible on screen; SyncManager skips its notifications. */
@@ -90,8 +89,6 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
     private EditText etMessage;
     private ImageView btnSend;
     private ImageView btnAttach;
-    private ImageView btnVoiceCall;
-    private ImageView btnVideoCall;
     private ImageView btnChatMore;
     private ImageView btnChatBack;
     private LinearLayout replyBar;
@@ -156,8 +153,6 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         etMessage = (EditText) findViewById(R.id.etMessage);
         btnSend = (ImageView) findViewById(R.id.btnSend);
         btnAttach = (ImageView) findViewById(R.id.btnAttach);
-        btnVoiceCall = (ImageView) findViewById(R.id.btnVoiceCall);
-        btnVideoCall = (ImageView) findViewById(R.id.btnVideoCall);
         btnChatMore = (ImageView) findViewById(R.id.btnChatMore);
         btnChatBack = (ImageView) findViewById(R.id.btnChatBack);
         replyBar = (LinearLayout) findViewById(R.id.replyBar);
@@ -179,8 +174,6 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         tvRecTime.setTextColor(colors.error);
         tvReplyText.setTextColor(colors.textSecondary);
         btnChatBack.setColorFilter(colors.textPrimary);
-        btnVoiceCall.setColorFilter(colors.textSecondary);
-        btnVideoCall.setColorFilter(colors.textSecondary);
         btnChatMore.setColorFilter(colors.textSecondary);
         btnAttach.setColorFilter(colors.textSecondary);
         ((ImageView) findViewById(R.id.btnRecCancel)).setColorFilter(colors.error);
@@ -230,16 +223,6 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         btnChatMore.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (conv != null) ConversationActions.showMenu(ChatActivity.this, conv, null);
-            }
-        });
-        btnVoiceCall.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                startCall("voice");
-            }
-        });
-        btnVideoCall.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                startCall("video");
             }
         });
         btnAttach.setOnClickListener(new View.OnClickListener() {
@@ -321,8 +304,6 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
             tvChatTitle.setText(name);
             headerAvatar.setAvatar(peer == null ? null : peer.avatarUrl, name, peer != null && Boolean.TRUE.equals(peer.isOnline) && !peerBlocked, colors);
         }
-        btnVoiceCall.setVisibility(isGroup ? View.GONE : View.VISIBLE);
-        btnVideoCall.setVisibility(isGroup ? View.GONE : View.VISIBLE);
         updateSubtitle();
     }
 
@@ -455,16 +436,6 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         if (conv == null) return;
         if (isGroup) GroupInfoActivity.open(this, convId);
         else ProfileActivity.open(this, conv.peerId);
-    }
-
-    private void startCall(String kind) {
-        if (conv == null || isGroup) return;
-        if (peerBlocked) {
-            toast("Unblock this user before calling.");
-            return;
-        }
-        Profile peer = ProfileStore.get(this, conv.peerId);
-        CallActivity.startOutgoing(this, conv.peerId, peer == null ? "Vynk user" : peer.nameOrUsername(), kind);
     }
 
     // ------------------------------------------------------------------
@@ -869,7 +840,9 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         showBanner("Preparing attachment…", false);
         Task.run(new Task.Work<Prepared>() {
             public Prepared run() throws Exception {
-                byte[] raw = readUri(uri, req == REQ_IMAGE ? 15 * 1024 * 1024 : MAX_MEDIA_BYTES);
+                // Photos are held in memory as one byte[] while they are resized, so keep the cap
+                // low enough for old phones (8 MB file -> about 12 MB peak during the read).
+                byte[] raw = readUri(uri, req == REQ_IMAGE ? 8 * 1024 * 1024 : MAX_MEDIA_BYTES);
                 if (raw == null || raw.length == 0) throw new Exception("Could not read the file");
                 File dir = new File(getCacheDir(), "out");
                 if (!dir.exists()) dir.mkdirs();

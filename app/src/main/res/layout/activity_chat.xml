@@ -59,22 +59,6 @@
         </LinearLayout>
 
         <ImageView
-            android:id="@+id/btnVoiceCall"
-            android:layout_width="38dip"
-            android:layout_height="38dip"
-            android:contentDescription="@string/voice_call"
-            android:padding="9dip"
-            android:src="@drawable/ic_call" />
-
-        <ImageView
-            android:id="@+id/btnVideoCall"
-            android:layout_width="38dip"
-            android:layout_height="38dip"
-            android:contentDescription="@string/video_call"
-            android:padding="9dip"
-            android:src="@drawable/ic_video" />
-
-        <ImageView
             android:id="@+id/btnChatMore"
             android:layout_width="36dip"
             android:layout_height="36dip"

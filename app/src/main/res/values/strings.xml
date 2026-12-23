@@ -38,8 +38,6 @@
     <string name="no_chats">No chats yet.\nTap + to find people and start a conversation.</string>
     <string name="back">Back</string>
     <string name="connecting">Connecting…</string>
-    <string name="voice_call">Voice call</string>
-    <string name="video_call">Video call</string>
     <string name="more">More</string>
     <string name="attach">Attach</string>
     <string name="message_hint">Message</string>
