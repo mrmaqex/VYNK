@@ -10,7 +10,7 @@ emulator (x86 images, KVM, headless) with the live Supabase project `byfeumokioa
 | 5.1.1 | 22 | 480×800, 240 dpi | Launch, login, session restore, 4 tabs, synced chats/groups, chat history, send text, receipts, dark/light theme, wallpapers, screenshots |
 | 4.4.2 | 19 | 480×800, 240 dpi | No gateway. Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, chat history, send text (stored in Supabase and visible on the 4.1.2 and 2.3.7 emulators). Earlier, with a local relay build: real voice call (see Finding 2) |
 | 4.1.2 | 16 | 480×800, 240 dpi | No gateway. Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list with the message from 4.4.2 |
-| 2.3.7 | 10 | 320×480, 160 dpi | No gateway. Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message from 4.4.2. Known display issue (see Finding 3) |
+| 2.3.7 | 10 | 320×480, 160 dpi | No gateway. Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message from 4.4.2, opened a chat (messages render, typing works) and a profile, and opened all 14 secondary Settings/Status/Group/Contacts screens without crashes. Known display issue on the home screen (see Finding 3) |
 | 2.2, 3.x, 4.0–4.0.3, 4.1–4.3 (other), 5.0 | 8–9, 11–15, 17–18, 20–21 | — | Not run. Built for API 8+; not verified on a device. |
 
 ## Finding 1: TLS on Android 2.2 – 4.4
@@ -69,9 +69,27 @@ phones is still needed.
 ## Finding 3: Android 2.3.7 display issue
 
 On the API 10 emulator Vynk installs, starts and logs in, and the chat list shows real data. However the
-top bar (logo, VYNK title, search/add) and the bottom tab labels were not drawn; the tab icons, list
-and rows were. The same APK draws the full login screen correctly on the same emulator. The cause is
-not found yet. Check on real Gingerbread hardware before trusting API 10 visuals.
+top bar (logo, VYNK title, search/add) and the bottom tab labels were not drawn on the home screen; the
+tab icons, list and rows were. The same APK draws the full login screen, chat screen (including its
+header) and profile screen correctly on the same emulator. The cause is not found yet. Check on real
+Gingerbread hardware before trusting API 10 home-screen visuals.
+
+## Finding 4: Android 2.2 – 2.3 crash when opening a chat or a profile (fixed)
+
+A user on a real Android 2.3 phone reported that Vynk crashed as soon as a chat was opened. The crash
+was reproduced on the API 10 emulator:
+
+```
+java.lang.NoSuchMethodError: android.widget.ImageView.setAlpha
+  at com.vynk.app.messaging.ChatActivity.updateInputState(ChatActivity.java:384)
+```
+
+`View.setAlpha(float)` exists only from Android 4.0 (API 11). `ChatActivity` used it on the attach
+button and `ProfileActivity` on the Message button, so both screens crashed on Android 2.2 – 2.3.
+The new helper `Ui.setAlpha(View, float)` calls `View.setAlpha` on API 11+ and applies the alpha to
+the image or background drawable on older versions. After the fix the API 10 emulator opens a chat
+(messages render, text can be typed), opens a profile, and opens all 14 other Settings, Status, Group
+and Contacts activities without a crash.
 
 ## Things not verified in this session
 
