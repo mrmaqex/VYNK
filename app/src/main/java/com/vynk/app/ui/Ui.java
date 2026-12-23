@@ -2,7 +2,9 @@ package com.vynk.app.ui;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -135,6 +137,26 @@ public final class Ui {
 
     public static void visible(View v, boolean show) {
         if (v != null) v.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * View.setAlpha(float) exists from Android 4.0 (API 11) only. On Android 2.2 - 2.3 the
+     * alpha is applied to the image or background drawable instead, so old phones do not crash.
+     */
+    public static void setAlpha(View v, float alpha) {
+        if (v == null) return;
+        float clamped = alpha < 0f ? 0f : (alpha > 1f ? 1f : alpha);
+        if (Build.VERSION.SDK_INT >= 11) {
+            v.setAlpha(clamped);
+            return;
+        }
+        int a = Math.round(clamped * 255f);
+        if (v instanceof ImageView) {
+            Drawable d = ((ImageView) v).getDrawable();
+            if (d != null) d.setAlpha(a);
+        } else if (v.getBackground() != null) {
+            v.getBackground().setAlpha(a);
+        }
     }
 
     public static String initialOf(String name) {

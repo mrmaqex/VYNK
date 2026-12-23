@@ -310,7 +310,7 @@ public class ProfileActivity extends ShellActivity implements SyncManager.Listen
         Button msg = Ui.button(this, colors, "Message", "primary");
         boolean can = profile.canMessage;
         msg.setEnabled(can);
-        msg.setAlpha(can ? 1f : 0.45f);
+        Ui.setAlpha(msg, can ? 1f : 0.45f);
         msg.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 startChat();

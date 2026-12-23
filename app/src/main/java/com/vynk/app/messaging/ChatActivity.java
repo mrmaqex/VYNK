@@ -370,7 +370,7 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
             etMessage.setEnabled(false);
             etMessage.setHint("You blocked this user. Unblock to message.");
             btnAttach.setEnabled(false);
-            btnAttach.setAlpha(0.4f);
+            Ui.setAlpha(btnAttach, 0.4f);
             showBanner("You blocked this user. Tap to view profile.", true);
             tvChatBanner.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
@@ -381,7 +381,7 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
             etMessage.setEnabled(true);
             etMessage.setHint(R.string.message_hint);
             btnAttach.setEnabled(true);
-            btnAttach.setAlpha(1f);
+            Ui.setAlpha(btnAttach, 1f);
             hideBanner();
         }
     }
