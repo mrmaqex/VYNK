@@ -19,6 +19,9 @@ public final class TypingHelper {
 
     public static void typing(final Context c, final String convId) {
         if (convId == null) return;
+        // Old Android versions (below 5.0) use the in-app TLS client; skip these optional
+        // requests there so typing does not slow down sending real messages.
+        if (android.os.Build.VERSION.SDK_INT < 20) return;
         long now = System.currentTimeMillis();
         if (convId.equals(lastSentConv) && now - lastSentAt < 3000L) return;
         lastSentConv = convId;
@@ -41,6 +44,7 @@ public final class TypingHelper {
 
     public static void stopTyping(final Context c, final String convId) {
         if (convId == null) return;
+        if (android.os.Build.VERSION.SDK_INT < 20) return;
         lastSentConv = null;
         lastSentAt = 0;
         Task.runBackground(new Runnable() {

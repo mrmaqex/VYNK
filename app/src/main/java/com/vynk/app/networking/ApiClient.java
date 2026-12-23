@@ -46,6 +46,7 @@ public final class ApiClient {
                                        byte[] rawBody, String contentType, Map<String, String> extraHeaders) {
         ApiResponse out = new ApiResponse();
         HttpURLConnection conn = null;
+        boolean reusable = false;
         try {
             String base = SupabaseConfig.baseUrl();
             if (base.length() == 0) {
@@ -105,6 +106,7 @@ public final class ApiClient {
             if (code >= 400) {
                 out.error = out.body;
             }
+            reusable = true;
             return out;
         } catch (Throwable t) {
             android.util.Log.w("VynkApi", "Request failed: " + method + " " + path, t);
@@ -121,7 +123,9 @@ public final class ApiClient {
             }
             return out;
         } finally {
-            if (conn != null) {
+            // Keep working connections in the HTTP pool so the next request to the same host does
+            // not need a new TLS handshake (important on old phones). Close only failed ones.
+            if (conn != null && !reusable) {
                 try {
                     conn.disconnect();
                 } catch (Throwable ignored) {

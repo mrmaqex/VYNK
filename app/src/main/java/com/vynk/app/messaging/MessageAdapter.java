@@ -253,6 +253,12 @@ public class MessageAdapter extends BaseAdapter {
         if (mine) {
             View tick = buildTick(m, subColor);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            if (tick instanceof ImageView) {
+                // The pending clock is a 64px bitmap: give it an explicit small size.
+                tlp.width = (int) (12 * d);
+                tlp.height = (int) (12 * d);
+                tlp.gravity = Gravity.CENTER_VERTICAL;
+            }
             tlp.leftMargin = (int) (5 * d);
             footer.addView(tick, tlp);
         }

@@ -24,8 +24,9 @@ public final class VoicePlayer {
 
     private static final Runnable TICKER = new Runnable() {
         public void run() {
-            if (player == null || currentKey == null) return;
             try {
+                if (player == null || currentKey == null) return;
+                if (!ready) return;
                 int pos = player.getCurrentPosition();
                 int dur = player.getDuration();
                 if (listener != null) listener.onVoiceState(currentKey, player.isPlaying(), pos, dur, false, null);
@@ -124,9 +125,24 @@ public final class VoicePlayer {
         Task.run(new Task.Work<MediaPlayer>() {
             public MediaPlayer run() throws Exception {
                 MediaPlayer mp = new MediaPlayer();
-                mp.setDataSource(filePath);
-                mp.prepare();
-                return mp;
+                try {
+                    mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                        public boolean onError(MediaPlayer m, int what, int extra) {
+                            fail(key, "Could not play this voice message.");
+                            return true;
+                        }
+                    });
+                    mp.setDataSource(filePath);
+                    mp.prepare();
+                    return mp;
+                } catch (Throwable t) {
+                    try {
+                        mp.release();
+                    } catch (Throwable ignored) {
+                    }
+                    if (t instanceof Exception) throw (Exception) t;
+                    throw new Exception("Could not play this voice message.");
+                }
             }
         }, new Task.Done<MediaPlayer>() {
             public void onSuccess(MediaPlayer mp) {
