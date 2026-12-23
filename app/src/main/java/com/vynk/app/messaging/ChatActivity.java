@@ -784,8 +784,12 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
     @Override
     public void onVoiceState(String key, boolean playing, int positionMs, int durationMs, boolean completed, String error) {
         if (isFinishing()) return;
-        adapter.setPlayback(key, playing, positionMs, durationMs);
-        if (error != null) toast(error);
+        try {
+            if (adapter != null) adapter.setPlayback(key, playing, positionMs, durationMs);
+            if (error != null) toast(error);
+        } catch (Throwable ignored) {
+            // Never let a playback update crash the chat screen.
+        }
     }
 
     @Override
@@ -1122,6 +1126,17 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
             if (!dir.exists()) dir.mkdirs();
             recFile = new File(dir, "rec_" + System.currentTimeMillis() + ".amr");
             recorder = new MediaRecorder();
+            recorder.setOnErrorListener(new MediaRecorder.OnErrorListener() {
+                public void onError(MediaRecorder mr, int what, int extra) {
+                    if (recording) {
+                        try {
+                            finishRecording(false);
+                        } catch (Throwable ignored) {
+                        }
+                        toast("Recording stopped because of a microphone error.");
+                    }
+                }
+            });
             recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
             recorder.setOutputFormat(MediaRecorder.OutputFormat.AMR_NB);
             recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
@@ -1167,17 +1182,22 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
             toast("Recording was too short");
             return;
         }
-        int duration = (int) Math.min(elapsed, 300000L);
-        Message m = MessageStore.insertPending(this, convId, myId, Message.KIND_VOICE, null, null,
-                null, "audio/amr", recFile.length(), "voice_" + System.currentTimeMillis() + ".amr", duration,
-                0, 0, null, recFile.getAbsolutePath());
-        adapter.setItems(MessageStore.latest(this, convId, Math.max(PAGE, adapter.getCount() + 1)));
-        list.post(new Runnable() {
-            public void run() {
-                if (adapter.getCount() > 0) list.setSelection(adapter.getCount() - 1);
-            }
-        });
-        SyncManager.kick(this);
+        final File voiceFile = recFile;
+        try {
+            int duration = (int) Math.min(elapsed, 300000L);
+            MessageStore.insertPending(this, convId, myId, Message.KIND_VOICE, null, null,
+                    null, "audio/amr", voiceFile.length(), "voice_" + System.currentTimeMillis() + ".amr", duration,
+                    0, 0, null, voiceFile.getAbsolutePath());
+            adapter.setItems(MessageStore.latest(this, convId, Math.max(PAGE, adapter.getCount() + 1)));
+            list.post(new Runnable() {
+                public void run() {
+                    if (!isFinishing() && adapter.getCount() > 0) list.setSelection(adapter.getCount() - 1);
+                }
+            });
+            SyncManager.kick(this);
+        } catch (Throwable t) {
+            toast("Could not save the voice message. Please try again.");
+        }
     }
 
     private void releaseRecorder() {

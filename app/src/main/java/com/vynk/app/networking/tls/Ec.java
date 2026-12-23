@@ -131,6 +131,13 @@ public final class Ec {
 
     public static Point multiply(Curve c, BigInteger k, Point p) {
         if (p == null) return null;
+        if (c == P256 || c == P384) return FastEc.multiply(c, k, p);
+        return multiplyBig(c, k, p);
+    }
+
+    /** Reference implementation with BigInteger (used for tests and unknown curves). */
+    static Point multiplyBig(Curve c, BigInteger k, Point p) {
+        if (p == null) return null;
         BigInteger kk = k.mod(c.n);
         if (kk.signum() == 0) return null;
         BigInteger[] r = {BigInteger.ZERO, BigInteger.ONE, BigInteger.ZERO};
@@ -203,6 +210,15 @@ public final class Ec {
         if (hash.length * 8 > nBits) {
             e = e.shiftRight(hash.length * 8 - nBits);
         }
+        if (c == P256 || c == P384) return FastEc.verifyEcdsa(c, pub, r, s, e);
+        return verifyEcdsaBig(c, pub, e, r, s);
+    }
+
+    /** Reference implementation with BigInteger (used for tests). */
+    static boolean verifyEcdsaBig(Curve c, Point pub, BigInteger e, BigInteger r, BigInteger s) {
+        if (pub == null || r == null || s == null) return false;
+        if (r.signum() <= 0 || r.compareTo(c.n) >= 0) return false;
+        if (s.signum() <= 0 || s.compareTo(c.n) >= 0) return false;
         BigInteger w = s.modInverse(c.n);
         BigInteger u1 = e.multiply(w).mod(c.n);
         BigInteger u2 = r.multiply(w).mod(c.n);

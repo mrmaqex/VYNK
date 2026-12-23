@@ -10,7 +10,7 @@ emulator (x86 images, KVM, headless) with the live Supabase project `byfeumokioa
 | 5.1.1 | 22 | 480×800, 240 dpi | Launch, login, session restore, 4 tabs, synced chats/groups, chat history, send text, receipts, dark/light theme, wallpapers, screenshots |
 | 4.4.2 | 19 | 480×800, 240 dpi | No gateway. Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, chat history, send text (stored in Supabase and visible on the 4.1.2 and 2.3.7 emulators). Earlier, with a local relay build: real voice call (see Finding 2) |
 | 4.1.2 | 16 | 480×800, 240 dpi | No gateway. Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list with the message from 4.4.2 |
-| 2.3.7 | 10 | 320×480, 160 dpi | No gateway. Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message from 4.4.2, opened a chat (messages render, typing works) and a profile, and opened all 14 secondary Settings/Status/Group/Contacts screens without crashes. Known display issue on the home screen (see Finding 3) |
+| 2.3.7 | 10 | 320×480, 160 dpi | No gateway. Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message from 4.4.2, opened a chat (messages render, typing works) and a profile, and opened all 14 secondary Settings/Status/Group/Contacts screens without crashes. Later build: text send, voice-note record/send, pending clock size and upload timing re-checked (Findings 5–7). Known display issue on the home screen (see Finding 3) |
 | 2.2, 3.x, 4.0–4.0.3, 4.1–4.3 (other), 5.0 | 8–9, 11–15, 17–18, 20–21 | — | Not run. Built for API 8+; not verified on a device. |
 
 ## Finding 1: TLS on Android 2.2 – 4.4
@@ -45,6 +45,14 @@ ECDSA verification and P-256 ECDH on Android 4.0+ (API 11+), which brought the 4
 well under a second; the pure-Java `BigInteger` code remains as the fallback for Android 2.2 – 2.3.
 The desktop test against the live endpoint (raw socket, `HttpsURLConnection` GET `/auth/v1/settings`,
 POST `/auth/v1/token?grant_type=password`) still passes with the platform path.
+
+A user on a real Android 2.3 phone still reported that messages took up to 10 minutes to send. The
+remaining cost on Android 2.2 – 2.3 was the pure-Java `BigInteger` EC math, and a new TLS handshake
+for nearly every request. Build 4 adds `FastEc` (limb-based Montgomery field arithmetic, Jacobian
+coordinates, wNAF scalar multiplication with cached generator tables) for P-256 and P-384, a cache
+of already verified certificate chains in `PinnedTrust`, HTTP keep-alive (connections are no longer
+disconnected after each successful request), outbox flush before the sync pull, no typing requests
+on API < 20, and profile refresh at most every 90 s on API < 20 (see Finding 6).
 
 ## Finding 2: calls on Android 4.4.2
 
@@ -91,13 +99,72 @@ the image or background drawable on older versions. After the fix the API 10 emu
 (messages render, text can be typed), opens a profile, and opens all 14 other Settings, Status, Group
 and Contacts activities without a crash.
 
+## Finding 5: big pending clock on outgoing messages (fixed)
+
+On the photos from the Android 2.3 phone the pending clock in outgoing bubbles was drawn very large
+and made the bubble much bigger. Cause: `MessageAdapter` laid out the footer tick with
+`WRAP_CONTENT`, but the clock is `drawable-nodpi/ic_clock.png`, a 64×64 px bitmap, so it rendered at
+64 dp instead of 12 dp (the text ticks are small, so this only showed on pending and failed states).
+The tick is now given an explicit 12 dp × 12 dp layout. Verified on the API 10 emulator: the pending
+clock is the same small size as before the change (screenshot check with port 443 blocked).
+
+## Finding 6: messages took minutes to send on Android 2.3 (fixed, verified on emulator)
+
+Cause: on Android 2.2 – 4.4 every HTTPS request did a new TLS 1.2 handshake, and the chain
+verification plus ECDH on Android 2.2 – 2.3 ran in pure `BigInteger` math on Dalvik (several scalar
+multiplications on P-256 and P-384, plus three ECDSA verifications). Each sync also did several
+requests (`vynk_sync`, `public_profiles`, `heartbeat`), typing sent extra requests, and the outbox
+was flushed only after the sync pull. A message sat in the outbox while all of that ran.
+
+Changes in build 4 (all in the app, no server):
+
+- `networking/tls/FastEc`: P-256 and P-384 field arithmetic on 32-bit limbs (Montgomery
+  multiplication), Jacobian coordinates, wNAF scalar multiplication (window 4) and cached generator
+  tables; `Ec.multiply` and `Ec.verifyEcdsa` use it, the old `BigInteger` code stays as reference.
+- `PinnedTrust` remembers up to 4 already verified certificate chains (exact raw bytes), so later
+  handshakes skip the P-384 ECDSA chain signatures; host name, dates, CA flags, EKU and names are
+  still checked every time, and the server key signature is still verified with the leaf key.
+- `ApiClient` keeps successful connections open for reuse instead of calling `disconnect()`.
+- `SyncManager` flushes the outbox first, then pulls; `TypingHelper` does nothing on API < 20;
+  `public_profiles` is refreshed at most once every 90 s on API < 20.
+
+Desktop test: P-256 multiply 1.06 ms, P-384 multiply 1.97 ms on the JVM; ECDH agreement and ECDSA
+verification (good and tampered signatures) match the `BigInteger` reference.
+
+Measured on the API 10 emulator after the change: first handshake 0.7 – 3.4 s (includes the first
+chain verification), later handshakes 0.1 – 0.8 s; text message reaches the server in 0.2 – 1.2 s
+after tapping send (previously tens of seconds per handshake); a 3 s voice note uploads and is
+inserted in about 2 – 3 s total. The phone itself (real hardware, Froyo 8 – 9, 4.x) was not measured.
+
+## Finding 7: voice-note crash reported on Android 2.3 (not reproduced, hardened)
+
+A user reported that sending a voice recording crashes the app on the Android 2.3 phone. On the API 10
+emulator the whole flow ran without a crash: open chat, tap mic, record, send, pending bubble with
+clock while the network is blocked, upload when the network returns, replay the bubble. No
+`FATAL EXCEPTION` appeared. The phone's crash log was not available, so the root cause is unknown.
+
+Hardening added in build 4 for the voice path:
+
+- `MediaRecorder` error listener: a microphone/encoder error cancels the recording with a toast
+  instead of propagating.
+- Saving the recording (insert into SQLite, refresh the list, kick the sync) is wrapped in
+  try/catch with a toast; the old code had no guard there.
+- Local playback (`VoicePlayer`): `MediaPlayer` error listener, the player is released when
+  `prepare()` fails, the ticker checks the ready flag, and `ChatActivity.onVoiceState` is guarded.
+
+This is not a confirmed fix. If the phone still crashes, note the exact step (tapping the mic,
+tapping send after recording, or tapping the bubble) and, if possible, the logcat stack trace.
+
 ## Things not verified in this session
 
 - Froyo (API 8), other Honeycomb/Ice Cream Sandwich versions, and API 20 – 21.
-- A physical old phone: all results above come from emulators. No real device was available.
+- A physical old phone: all results above come from emulators. No real device was available. The slow
+  send, the big clock and the voice-note crash were reported on a real Android 2.3 phone; only the
+  first two findings are confirmed fixed on the emulator, the voice-note crash was not reproduced.
 - A public call relay deployment (only a local relay was used for the call test in Finding 2).
-- Media picking and uploads, voice note recording and playback, status publishing and viewing,
-  group admin changes, notifications, phone contact sync, password recovery — backend covered by
-  `scripts/backend-smoke-test.sh`, UI not clicked through in this session.
+- Media picking, status publishing and viewing, group admin changes, notifications, phone contact
+  sync, password recovery — backend covered by `scripts/backend-smoke-test.sh`, UI not clicked
+  through in this session. Voice-note record/send/pending was clicked through on the API 10 emulator
+  (emulator audio is silent; heard playback on real hardware was not tested).
 - Remote video in video calls: not implemented in 0.1.0.
 - Audio quality on real hardware.

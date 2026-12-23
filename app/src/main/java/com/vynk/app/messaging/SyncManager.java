@@ -85,13 +85,14 @@ public final class SyncManager {
                 String error = null;
                 try {
                     if (AuthManager.get().isLoggedIn() && Prefs.syncEnabled(app)) {
+                        // Send queued messages first so the user's new message does not wait for the sync pull.
                         try {
-                            doSync(app);
+                            OutboxManager.doFlush(app);
                         } catch (Throwable t) {
                             error = com.vynk.app.util.Errors.friendly(t);
                         }
                         try {
-                            OutboxManager.doFlush(app);
+                            doSync(app);
                         } catch (Throwable t) {
                             if (error == null) error = com.vynk.app.util.Errors.friendly(t);
                         }
@@ -269,8 +270,30 @@ public final class SyncManager {
         }
         for (Profile b : SyncStore.listBlocked(app)) needProfiles.add(b.id);
         if (!needProfiles.isEmpty()) {
-            // Refresh peer presence and contact profiles (single batched request, failures ignored)
-            ProfileStore.refreshProfiles(app, needProfiles);
+            // Refresh peer presence and contact profiles (single batched request, failures ignored).
+            // Old phones use the in-app TLS client, so this is done at most every 90 seconds.
+            boolean due;
+            if (android.os.Build.VERSION.SDK_INT >= 20) {
+                due = true;
+            } else {
+                due = false;
+                try {
+                    String last = SyncStore.kvGet(app, "profiles_sync_at");
+                    long lastAt = last == null ? 0L : Long.parseLong(last);
+                    due = now - lastAt > 90000L;
+                } catch (Throwable ignored) {
+                    due = true;
+                }
+            }
+            if (due) {
+                ProfileStore.refreshProfiles(app, needProfiles);
+                if (android.os.Build.VERSION.SDK_INT < 20) {
+                    try {
+                        SyncStore.kvPut(app, "profiles_sync_at", String.valueOf(now));
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
         }
 
         // 8. Advance the cursor

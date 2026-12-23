@@ -31,6 +31,11 @@ public final class PinnedTrust {
 
     private static volatile X509Cert root;
 
+    // Chains that already passed the ECDSA signature checks (same raw bytes). On Android 2.2 - 2.3
+    // signature checks are slow, and the Supabase chain changes only every few months, so a chain
+    // is verified once per app run. Host name and validity dates are checked on every handshake.
+    private static final byte[][][] VERIFIED = new byte[4][][];
+
     static X509Cert root() {
         X509Cert r = root;
         if (r == null) {
@@ -68,6 +73,37 @@ public final class PinnedTrust {
             throw new IOException("TLS: the server certificate is not valid for server authentication");
         }
 
+        boolean cached = isCached(chain);
+        X509Cert result = buildChain(chain, certs, pinned, nowMs, !cached);
+        if (!cached) remember(chain);
+        return result;
+    }
+
+    private static synchronized boolean isCached(byte[][] chain) {
+        for (int k = 0; k < VERIFIED.length; k++) {
+            if (sameChain(VERIFIED[k], chain)) return true;
+        }
+        return false;
+    }
+
+    private static synchronized void remember(byte[][] chain) {
+        for (int i = VERIFIED.length - 1; i > 0; i--) VERIFIED[i] = VERIFIED[i - 1];
+        VERIFIED[0] = chain;
+    }
+
+    private static boolean sameChain(byte[][] a, byte[][] b) {
+        if (a == null || b == null || a.length != b.length) return false;
+        for (int i = 0; i < a.length; i++) {
+            if (a[i] == null || b[i] == null || a[i].length != b[i].length) return false;
+            for (int j = 0; j < a[i].length; j++) {
+                if (a[i][j] != b[i][j]) return false;
+            }
+        }
+        return true;
+    }
+
+    private static X509Cert buildChain(byte[][] chain, X509Cert[] certs, X509Cert pinned, long nowMs, boolean verifySignatures) throws IOException {
+        X509Cert leaf = certs[0];
         boolean[] used = new boolean[certs.length];
         X509Cert cur = leaf;
         int intermediatesBelow = 0;
@@ -82,13 +118,14 @@ public final class PinnedTrust {
                 if (!c.validAt(nowMs)) continue;
                 if (c.pathLen >= 0 && intermediatesBelow > c.pathLen) continue;
                 if (!X509Cert.nameEquals(c.subject, cur.issuer)) continue;
-                if (!signedBy(cur, c)) continue;
+                if (verifySignatures && !signedBy(cur, c)) continue;
                 issuer = c;
                 issuerIndex = i;
                 break;
             }
             if (issuer == null) {
-                if (X509Cert.nameEquals(pinned.subject, cur.issuer) && pinned.validAt(nowMs) && signedBy(cur, pinned)) {
+                if (X509Cert.nameEquals(pinned.subject, cur.issuer) && pinned.validAt(nowMs)
+                        && (!verifySignatures || signedBy(cur, pinned))) {
                     return leaf;
                 }
                 throw new IOException("TLS: the server certificate is not issued by the pinned Supabase CA (GTS Root R4)");
