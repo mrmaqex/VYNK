@@ -7,7 +7,7 @@ emulator (x86 images, KVM, headless) with the live Supabase project `byfeumokioa
 
 | Android | API | Emulator | Tested |
 | --- | --- | --- | --- |
-| 5.1.1 | 22 | 480×800, 240 dpi | Launch, login, session restore, 4 tabs, synced chats/groups, chat history, send text, receipts, dark/light theme, wallpapers, screenshots |
+| 5.1.1 | 22 | 480×800, 240 dpi | Launch, login, session restore, 4 tabs, synced chats/groups, chat history, send text, receipts, dark/light theme, wallpapers, screenshots. Build 5 release APK: 3000×2250 photo opened in the viewer, full-screen photo + caption + back button seen in a screenshot, back returned to chat, no crash |
 | 4.4.2 | 19 | 480×800, 240 dpi | Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, chat history, send text (stored in Supabase and visible on the 4.1.2 and 2.3.7 emulators) |
 | 4.1.2 | 16 | 480×800, 240 dpi | Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list with the message from 4.4.2. Build 5: opened a chat with a 3000×2250 photo message and opened that photo in the viewer, back to the chat, no crash |
 | 2.3.7 | 10 | 320×480, 160 dpi | Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message from 4.4.2, opened a chat (messages render, typing works) and a profile, and opened all 14 secondary Settings/Status/Group/Contacts screens without crashes. Build 4: text send, voice-note record/send, pending clock size and upload timing re-checked (Findings 5–7). Build 5: 800×600 and 3000×2250 photo messages are drawn in the chat and open in the viewer without a crash (Finding 8); the chat header has no call buttons. Known display issue on the home screen (see Finding 3) |
@@ -201,8 +201,11 @@ Changes in build 5:
 Checked on the API 10 emulator (6.6 MB heap): a 3000×2250 photo message is received, drawn in the
 chat list and opened in the viewer (decoded at 480×360 RGB_565), then back to the chat, with no crash
 and no OOM. The same flow was checked on the API 16 emulator. The emulator screenshot of the viewer
-window is black (see Finding 3), so the viewer was verified through the focused activity, view tree,
-heap use and back navigation, not by pixel.
+window is black on the API 10 and API 16 emulators (see Finding 3), so there the viewer was verified
+through the focused activity, view tree, heap use and back navigation. On the API 22 emulator
+(Android 5.1.1) the release APK was opened on the same 3000×2250 photo and a screenshot shows the
+full-screen photo, its caption and the round back button drawn correctly; back returned to the chat
+with no crash.
 
 ## Things not verified in this session
 
