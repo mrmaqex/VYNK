@@ -13,6 +13,7 @@ public final class Errors {
 
     public static String friendly(Throwable t) {
         if (t == null) return "Something went wrong.";
+        if (t instanceof OutOfMemoryError) return "The phone ran out of memory. Close other apps or use a smaller photo.";
         if (t instanceof ApiException) return ((ApiException) t).friendly();
         if (t instanceof UnknownHostException) return "No connection. Check your internet and try again.";
         if (t instanceof SocketTimeoutException) return "The connection timed out. Please try again.";

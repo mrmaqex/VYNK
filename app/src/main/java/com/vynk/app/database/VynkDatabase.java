@@ -58,10 +58,6 @@ public class VynkDatabase extends SQLiteOpenHelper {
                 "id TEXT PRIMARY KEY, user_id TEXT, kind TEXT, body TEXT, caption TEXT, background TEXT, " +
                 "media_path TEXT, media_mime TEXT, thumb_path TEXT, privacy TEXT, created_at INTEGER, expires_at INTEGER, viewed INTEGER DEFAULT 0)");
 
-        db.execSQL("CREATE TABLE IF NOT EXISTS calls (" +
-                "id TEXT PRIMARY KEY, caller_id TEXT, callee_id TEXT, kind TEXT, status TEXT, relay TEXT, " +
-                "created_at INTEGER, answered_at INTEGER, ended_at INTEGER, end_reason TEXT, updated_at INTEGER)");
-
         db.execSQL("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT)");
     }
 

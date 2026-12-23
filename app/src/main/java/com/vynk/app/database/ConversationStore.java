@@ -140,7 +140,6 @@ public final class ConversationStore {
         d.delete("conversations", null, null);
         d.delete("messages", null, null);
         d.delete("typing", null, null);
-        d.delete("calls", null, null);
     }
 
     private static SQLiteDatabase db(Context c) {

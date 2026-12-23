@@ -22,21 +22,8 @@ public final class SupabaseConfig {
         return directUrl();
     }
 
-    public static String gatewayUrl() {
-        return trimSlash(BuildConfig.GATEWAY_URL);
-    }
-
-    public static String rtcGatewayUrl() {
-        return trimSlash(BuildConfig.RTC_GATEWAY_URL);
-    }
-
     public static String anonKey() {
         return BuildConfig.SUPABASE_ANON_KEY;
-    }
-
-    /** Base URL of the optional audio relay used for voice calls (not needed for messaging). */
-    public static String rtcBaseUrl() {
-        return rtcGatewayUrl();
     }
 
     private static String trimSlash(String s) {

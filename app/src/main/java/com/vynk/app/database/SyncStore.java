@@ -25,7 +25,7 @@ public final class SyncStore {
     }
 
     // ------------------------------------------------------------------
-    // Key / value (sync cursor, call signal cursor)
+    // Key / value (sync cursor and other small sync state)
     // ------------------------------------------------------------------
     public static String kvGet(Context c, String key) {
         Cursor cur = db(c).rawQuery("SELECT value FROM kv WHERE key=?", new String[]{key});

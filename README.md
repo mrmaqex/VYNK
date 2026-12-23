@@ -7,8 +7,7 @@
 
 VYNK is one app for the old Android community. It has private and group chat, pictures, voice messages,
 files, 24-hour statuses, contacts, profiles, blocking and reporting, privacy controls, notifications
-without Google Play Services, a dark and a light theme, and real voice and video calling on top of
-Supabase and an optional self-hosted relay for call audio.
+without Google Play Services, and a dark and a light theme. Everything runs on Supabase directly.
 
 ## Download
 
@@ -17,15 +16,15 @@ Supabase and an optional self-hosted relay for call audio.
 | [`dist/Vynk-0.1.0.apk`](dist/Vynk-0.1.0.apk) | Release build. Install this one on a phone. |
 | [`dist/Vynk-0.1.0-debug.apk`](dist/Vynk-0.1.0-debug.apk) | Debug build for testing. |
 
-Both files come from the same source. They report `versionName 0.1.0`, `minSdkVersion 8`, `targetSdkVersion 22`.
+Both files come from the same source. They report `versionName 0.1.0`, `versionCode 5`, `minSdkVersion 8`, `targetSdkVersion 22`.
 
 The files in `dist/` are built from this repository. CI (`.github/workflows/android.yml`) builds the same two APKs and uploads them as the artifact `vynk-0.1.0-apk`.
 
-> **Before you install:** the default build talks to Supabase directly on every supported Android version,
+> **Before you install:** the app talks to Supabase directly on every supported Android version,
 > with no helper server and no hosting. Android 5.0 and newer use the system TLS stack; Android 2.2 – 4.4 use
 > a TLS 1.2 client built into the app (see [Old Android versions and TLS](#old-android-versions-and-tls)).
-> Voice and video calls need the optional VYNK call relay (`VYNK_RTC_GATEWAY_URL`); without it the app shows
-> a clear message for calls instead of pretending to connect.
+> Calling (voice and video) was removed in build 5 (`versionCode 5`), so the app no longer spends sync
+> requests or database storage on calls.
 
 ## Supported Android versions
 
@@ -59,7 +58,7 @@ No helper server, no proxy and no hosting server is needed for accounts, chats, 
 **Media, voice notes, files**
 - Pick JPEG/PNG/GIF pictures, preview, compress when large, send in private and group chats. GIFs animate on devices that support `android.graphics.Movie`.
 - Voice messages: record, cancel, send; playback with play/pause, seek bar and duration. AMR recording, with a WAV fallback path.
-- Documents (PDF, DOC/DOCX, XLS/XLSX, TXT, ZIP), audio and video attachments, with in-app image viewer and video player.
+- Documents (PDF, DOC/DOCX, XLS/XLSX, TXT, ZIP), audio and video attachments, with in-app image viewer and video player. Photos are decoded at screen size with 16-bit colour, so big camera photos open on phones with a small heap.
 - Files live in private Supabase Storage buckets. Access is checked by RLS against conversation membership. Nothing is public.
 
 **Groups**
@@ -76,16 +75,8 @@ No helper server, no proxy and no hosting server is needed for accounts, chats, 
 - Viewed/unviewed state, viewer list for your own status, delete your own status.
 - Audience: all contacts, selected contacts, or all contacts except selected people. Enforced in the database.
 
-**Calling**
-- Real call signalling in Supabase (`start_call`, `respond_call`, `end_call`, `calls` table) for voice and video calls.
-- Real-time media: PCMU (G.711) RTP, 8 kHz, 20 ms frames, over a UDP relay allocated by the optional VYNK call relay. Works on every API level from 8, no WebRTC library needed.
-- Voice call screen: mute, speaker, duration, connection state. Incoming call screen with accept/decline, ring vibration, and a notification when the app is in the background.
-- Video call screen: same audio path, live local camera preview, camera flip where the phone has a front camera.
-- **Limitation:** video calls do not transmit the other person's video in 0.1.0. The preview is local and the voice is live. The screen says this too.
-- **Limitation:** calls need `VYNK_RTC_GATEWAY_URL` at build time. Without it the app says the call relay is not configured.
-
 **Notifications, privacy, safety**
-- Message, group, missed-call and incoming-call notifications with sound, vibration and preview toggles. No Play Services needed.
+- Message and group notifications with sound, vibration and preview toggles. No Play Services needed.
 - Blocking and reporting: blocks are enforced by RLS and RPCs on the server, so a modified client cannot bypass them. Reports go to a `reports` table with a moderation flag (`is_moderator`).
 - Privacy controls: last seen, online state, profile visibility, read receipts, status audience.
 - Connections use HTTPS with normal certificate and hostname checks. TLS verification is never disabled.
@@ -105,9 +96,9 @@ VYNK 0.1.0 does **not** implement end-to-end encryption and does not claim to. M
 | --- | --- | --- | --- |
 | ![Chats](docs/screenshots/screen_chats.png) | ![Chat](docs/screenshots/screen_chat.png) | ![Contacts](docs/screenshots/screen_contacts.png) | ![Status](docs/screenshots/screen_status.png) |
 
-| Settings | Light theme | Call (Android 4.4.2) | Android 2.3.7 |
-| --- | --- | --- | --- |
-| ![Settings](docs/screenshots/screen_settings.png) | ![Light theme](docs/screenshots/screen_light-chats.png) | ![Call](docs/screenshots/screen_call-connected.png) | ![Gingerbread](docs/screenshots/screen_gingerbread-chats.png) |
+| Settings | Light theme | Android 2.3.7 |
+| --- | --- | --- |
+| ![Settings](docs/screenshots/screen_settings.png) | ![Light theme](docs/screenshots/screen_light-chats.png) | ![Gingerbread](docs/screenshots/screen_gingerbread-chats.png) |
 
 The screenshots show a live Supabase project with test data, not mock-ups.
 
@@ -125,27 +116,20 @@ uses `com.vynk.app.networking.tls`, a small TLS 1.2 client written in plain Java
 - AES-GCM, SHA-256/384, ECDSA and ECDH implemented in the app. On Android 4.0+ the platform EC provider is used for ECDSA and ECDH so the handshake stays fast; on Android 2.2 – 2.3 the pure-Java math runs on 32-bit limbs (`FastEc`) with cached generator tables, and already verified certificate chains are cached for a short time. Successful HTTPS connections are kept open for reuse. On API < 20 typing indicators are skipped and profile refresh runs at most every 90 s, so sending messages is not delayed by optional requests.
 - No helper server, no proxy, no gateway and no extra hosting are involved.
 
-Android 5.0+ uses the normal system TLS stack. Calls still need the optional UDP call relay in
-[`gateway/`](gateway/README.md), which no longer proxies app traffic.
-
-Build (no extra settings for accounts and messaging; `VYNK_RTC_GATEWAY_URL` is only for calls):
+Android 5.0+ uses the normal system TLS stack. No helper server, gateway or relay is needed on any version. Build:
 
 ```bash
 ./gradlew assembleRelease
-# optional, for voice/video call audio:
-./gradlew assembleRelease -PVYNK_RTC_GATEWAY_URL=https://relay.example.com
 ```
-
-Deployment steps for the call relay (Caddy for automatic HTTPS, systemd unit, environment variables) are in [`gateway/README.md`](gateway/README.md).
 
 ## Backend setup
 
 - Supabase project: `https://byfeumokioaxkithjkao.supabase.co` (project `byfeumokioaxkithjkao`).
-- Migrations: [`supabase/migrations/`](supabase/migrations) create the schema, Row Level Security policies for every table, RPC functions, the private storage buckets (`avatars`, `media`, `statuses`) with their policies, and the mutation RPCs.
+- Migrations: [`supabase/migrations/`](supabase/migrations) create the schema, Row Level Security policies for every table, RPC functions, the private storage buckets (`avatars`, `media`, `statuses`) with their policies, and the mutation RPCs. `20261223000600_vynk_remove_calling.sql` removes the call functions and tables and makes `vynk_sync` smaller; run it once on an existing project.
 - The APK contains only the public anon key. The service-role key is never in the APK or in this repository.
-- `scripts/backend-smoke-test.sh` tests auth, RLS, RPCs and storage against a live project (121 checks).
+- `scripts/backend-smoke-test.sh` tests auth, RLS, RPCs and storage against a live project (107 checks).
 
-See [`docs/SETUP.md`](docs/SETUP.md) for the full Supabase setup and the optional call relay, including the email confirmation setting and the recovery email template.
+See [`docs/SETUP.md`](docs/SETUP.md) for the full Supabase setup, including the email confirmation setting and the recovery email template.
 
 ### Demo accounts (test data in the live project)
 
@@ -169,7 +153,7 @@ export ANDROID_HOME=/path/to/android-sdk
 ```
 
 Backend build settings can also be given as Gradle properties or environment variables:
-`VYNK_SUPABASE_URL`, `VYNK_SUPABASE_ANON_KEY`, and `VYNK_RTC_GATEWAY_URL` (calls only).
+`VYNK_SUPABASE_URL` and `VYNK_SUPABASE_ANON_KEY`.
 For a production signing key set `VYNK_KEYSTORE_FILE`, `VYNK_KEYSTORE_PASSWORD`, `VYNK_KEY_ALIAS`, `VYNK_KEY_PASSWORD`.
 Without a keystore the release APK is signed with the debug key so that it installs on old phones.
 
@@ -180,17 +164,16 @@ Tested on Android emulators (x86, KVM) with the real Supabase backend:
 | Version | Result |
 | --- | --- |
 | **Android 5.1.1 (API 22)**, 480×800 | Install, launch, login as Alice, session restore after restart, all four tabs, synced chats and groups, open chat with history, send text (✓ sent, synced to the Android 4.4 device), dark/light theme switching and wallpapers, screenshots. |
-| **Android 4.4.2 (API 19)**, 480×800 | No gateway. Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, open chat with history, send text (stored in Supabase and visible on the 2.3.7 and 4.1.2 emulators). Earlier, with the local relay build: **real voice call** (`/rtc/prepare`, `start_call`, callee accepted, "Connected · 00:05", RTP packets flowed both ways through the relay). |
-| **Android 4.1.2 (API 16)**, 480×800 | No gateway. Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list with the message sent from 4.4.2. |
-| **Android 2.3.7 (API 10)**, 320×480 | No gateway. Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message sent from Android 4.4.2, opened a chat (messages render and typing works) and a profile, and opened every Settings, Status, Group and Contacts screen without crashes. Build 4: text send and voice-note record/send complete in seconds, the pending clock is 12 dp, voice upload works when the network returns (Findings 5–6). **Known display issue:** the top bar and the bottom tab labels did not draw on the home screen of this emulator; chat and profile headers draw correctly. Not diagnosed yet; check on a real Gingerbread phone. |
+| **Android 4.4.2 (API 19)**, 480×800 | Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, open chat with history, send text (stored in Supabase and visible on the 2.3.7 and 4.1.2 emulators). |
+| **Android 4.1.2 (API 16)**, 480×800 | Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list with the message sent from 4.4.2. Build 5: received a 3000×2250 photo message, opened the chat, opened the photo in the viewer and returned to the chat without a crash. |
+| **Android 2.3.7 (API 10)**, 320×480 | Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message sent from Android 4.4.2, opened a chat (messages render and typing works) and a profile, and opened every Settings, Status, Group and Contacts screen without crashes. Build 4: text send and voice-note record/send complete in seconds, the pending clock is 12 dp, voice upload works when the network returns (Findings 5–6). Build 5: 800×600 and 3000×2250 photo messages are drawn in the chat and open in the viewer without a crash (Finding 8); the chat header has no call buttons, Settings/Notifications say "new messages", the profile shows a single Message button, and the home screen (top bar and tab labels) rendered completely on the last boot. **Emulator quirk:** the full-screen viewer window captures as black in emulator screenshots even though it works; check real Gingerbread hardware for visuals. |
 
 Not verified yet (be aware before you rely on it):
 
 - API 8 – 9 (Froyo), 11 – 15, 17 – 18, 20 – 21: no emulator run in this session. The APK is built for API 8+ and old-version guards are in the code, but these versions are untested.
-- No physical old phone was used. Emulators have no real audio hardware; call audio quality and voice-note recording were not heard, only the signalling and the RTP flow were verified. A real Android 2.3 phone reported slow sending, a big pending clock and a voice-note crash; the first two are fixed and checked on the API 10 emulator, the voice-note crash did not reproduce on the emulator (hardening added, see Finding 7).
-- Media picking, status publishing, group admin actions, notifications and phone contact sync are implemented and the backend is covered by the smoke test, but they were not clicked through in the emulator UI in this session. Voice-note record, send, pending state and upload were clicked through on the API 10 emulator.
-- A public call relay was not deployed here. The relay's self-test passes (26 checks); the call path was tested on 4.4.2 against a local relay before the in-app TLS client replaced the TLS proxy.
-- Video calls: remote video is not transmitted (see Calling).
+- No physical old phone was used. A real Android 2.3 phone reported slow sending, a big pending clock, a voice-note crash and a photo crash; the first two and the photo crash are fixed and checked on the API 10 emulator, the voice-note crash did not reproduce there (hardening added, see Findings 7–8). Emulators have no real audio hardware, so voice-note recording and playback were not heard.
+- Media picking, status publishing, group admin actions, notifications and phone contact sync are implemented and the backend is covered by the smoke test, but they were not clicked through in the emulator UI in this session. Voice-note record, send, pending state and upload, and opening photo messages, were clicked through on the API 10 emulator; opening a 3000×2250 photo was also checked on the API 16 emulator.
+- The migration `20261223000600_vynk_remove_calling.sql` (drops the old call tables and functions) is in the repository but was not applied to the live Supabase project in this session. The app works with or without it.
 
 More detail: [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
 
@@ -199,7 +182,6 @@ More detail: [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
 ```
 app/src/main/java/com/vynk/app/
   auth/          login, register, recovery, session handling
-  calling/       call manager, call screen, PCMU codec, RTP, camera preview
   contacts/      contacts, search, phone hashing/sync
   database/      SQLite database, stores, sync store
   groups/        group creation, members, group info
@@ -212,7 +194,6 @@ app/src/main/java/com/vynk/app/
   status/        status list, viewer, composer, audience picker
   ui/            theme palette, base activities, shell, widgets
   util/          JSON, prefs, time, tasks, errors
-gateway/         Optional Node.js call relay (UDP RTP); no longer proxies app traffic
 supabase/        SQL migrations (schema, RLS, RPC, storage, mutations)
 scripts/         backend smoke test generator
 docs/            assets, screenshots, setup and compatibility notes

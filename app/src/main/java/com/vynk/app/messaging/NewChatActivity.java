@@ -33,7 +33,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 
-/** Find people by username or display name, then open their profile to chat or call. */
+/** Find people by username or display name, then open their profile to start a chat. */
 public class NewChatActivity extends ShellActivity {
     private EditText searchBox;
     private UserListAdapter adapter;

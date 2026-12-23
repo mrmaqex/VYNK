@@ -31,12 +31,12 @@ public class NotificationsActivity extends ShellActivity {
         root.setPadding((int) (14 * d), (int) (12 * d), (int) (14 * d), (int) (26 * d));
 
         root.addView(sectionLabel("ALERTS", d));
-        root.addView(checkRow("Notification sound", "Play a sound for new messages and calls", Prefs.notifSound(this), new Toggle() {
+        root.addView(checkRow("Notification sound", "Play a sound for new messages", Prefs.notifSound(this), new Toggle() {
             public void set(boolean value) {
                 Prefs.settings(NotificationsActivity.this).edit().putBoolean(Prefs.KEY_NOTIF_SOUND, value).commit();
             }
         }, d));
-        root.addView(checkRow("Vibration", "Vibrate for new messages and calls", Prefs.notifVibrate(this), new Toggle() {
+        root.addView(checkRow("Vibration", "Vibrate for new messages", Prefs.notifVibrate(this), new Toggle() {
             public void set(boolean value) {
                 Prefs.settings(NotificationsActivity.this).edit().putBoolean(Prefs.KEY_NOTIF_VIBRATE, value).commit();
             }

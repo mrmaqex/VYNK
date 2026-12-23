@@ -13,7 +13,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -28,22 +27,25 @@ public final class ImageLoader {
             new LinkedHashMap<String, Bitmap>(48, 0.75f, true) {
                 @Override
                 protected boolean removeEldestEntry(Map.Entry<String, Bitmap> eldest) {
-                    return size() > 80 || memoryBytes() > MAX_MEMORY_BYTES;
+                    // Never iterate MEMORY in here. On Android 2.2-2.3 the new entry is not linked
+                    // yet while removeEldestEntry runs, and iterating the map throws
+                    // NoSuchElementException (this crashed the app when a photo was opened).
+                    if (size() > 80 || memoryBytes > MAX_MEMORY_BYTES) {
+                        if (eldest != null) memoryBytes -= sizeOf(eldest.getValue());
+                        return true;
+                    }
+                    return false;
                 }
             };
-    private static long bytes = 0;
+    /** Running total of bitmap bytes in MEMORY; kept in sync by cachePut/clearMemory. */
+    private static long memoryBytes = 0;
 
     private ImageLoader() {
     }
 
-    private static long memoryBytes() {
-        long total = 0;
-        ArrayList<Bitmap> list = new ArrayList<Bitmap>(MEMORY.values());
-        for (Bitmap b : list) {
-            if (b != null && !b.isRecycled()) total += b.getRowBytes() * b.getHeight();
-        }
-        bytes = total;
-        return total;
+    private static long sizeOf(Bitmap b) {
+        if (b == null || b.isRecycled()) return 0;
+        return (long) b.getRowBytes() * b.getHeight();
     }
 
     public interface OnBitmap {
@@ -59,11 +61,35 @@ public final class ImageLoader {
     }
 
     public static Bitmap getFromMemory(String bucket, String path) {
-        return MEMORY.get(key(bucket, path));
+        synchronized (MEMORY) {
+            return MEMORY.get(key(bucket, path));
+        }
     }
 
     public static void putMemory(String bucket, String path, Bitmap bmp) {
-        if (bmp != null) MEMORY.put(key(bucket, path), bmp);
+        cachePut(key(bucket, path), bmp);
+    }
+
+    private static void cachePut(String k, Bitmap bmp) {
+        if (bmp == null) return;
+        synchronized (MEMORY) {
+            Bitmap old = MEMORY.put(k, bmp);
+            if (old != null && old != bmp) memoryBytes -= sizeOf(old);
+            memoryBytes += sizeOf(bmp);
+            // If the new bitmap pushed the cache over a limit, drop the oldest entries.
+            try {
+                java.util.Iterator<Map.Entry<String, Bitmap>> it = MEMORY.entrySet().iterator();
+                while ((MEMORY.size() > 80 || memoryBytes > MAX_MEMORY_BYTES) && it.hasNext()) {
+                    Map.Entry<String, Bitmap> e = it.next();
+                    if (e.getValue() == bmp) continue;
+                    long sz = sizeOf(e.getValue());
+                    it.remove();
+                    memoryBytes -= sz;
+                }
+            } catch (Throwable ignored) {
+            }
+            if (memoryBytes < 0) memoryBytes = 0;
+        }
     }
 
     private static File cacheDir(Context c) {
@@ -81,6 +107,19 @@ public final class ImageLoader {
     private static File cacheFile(Context c, String bucket, String path) {
         String name = Integer.toHexString(key(bucket, path).hashCode()) + "_" + Math.abs(path.hashCode());
         return new File(cacheDir(c), name);
+    }
+
+    /** Local copy of a downloaded storage object (raw bytes, shared by thumbnails and viewers). */
+    public static File mediaFile(Context c, String bucket, String path) {
+        return cacheFile(c, bucket, path);
+    }
+
+    /** Drops all decoded thumbnails/avatars so a memory-hungry decode can retry. */
+    public static void clearMemory() {
+        synchronized (MEMORY) {
+            MEMORY.clear();
+            memoryBytes = 0;
+        }
     }
 
     public static File cachedFile(Context c, String keyName) {
@@ -129,7 +168,7 @@ public final class ImageLoader {
                     if (cb != null) cb.onBitmap(false);
                     return;
                 }
-                MEMORY.put(k, value);
+                cachePut(k, value);
                 Object tag = view.getTag(com.vynk.app.R.id.vynk_image_key);
                 if (k.equals(tag)) {
                     view.setImageBitmap(value);
@@ -166,22 +205,45 @@ public final class ImageLoader {
     }
 
     public static Bitmap decodeSampled(byte[] data, int reqSize) {
+        return decodeSampled(data, reqSize, false);
+    }
+
+    /**
+     * Decodes a JPEG/PNG so that its larger side is at most reqSize (power-of-two sampling).
+     * lowMemory uses RGB_565, which halves the bitmap memory and is fine for photos.
+     * Returns null on bad data or when the device runs out of memory.
+     */
+    public static Bitmap decodeSampled(byte[] data, int reqSize, boolean lowMemory) {
         if (data == null || data.length == 0) return null;
+        int sample = 1;
         try {
             BitmapFactory.Options opts = new BitmapFactory.Options();
             opts.inJustDecodeBounds = true;
             BitmapFactory.decodeByteArray(data, 0, data.length, opts);
-            int sample = 1;
             if (reqSize > 0 && opts.outWidth > 0 && opts.outHeight > 0) {
-                while (opts.outWidth / (sample * 2) >= reqSize && opts.outHeight / (sample * 2) >= reqSize) {
+                while (opts.outWidth / sample > reqSize || opts.outHeight / sample > reqSize) {
                     sample *= 2;
                 }
             }
-            BitmapFactory.Options o2 = new BitmapFactory.Options();
-            o2.inSampleSize = sample;
-            return BitmapFactory.decodeByteArray(data, 0, data.length, o2);
-        } catch (OutOfMemoryError e) {
+        } catch (Throwable t) {
+            return null;
+        }
+        Bitmap bmp = decodeAt(data, sample, lowMemory);
+        if (bmp == null) {
+            // Out of memory or a very small heap: clear caches and try a smaller decode once.
             MEMORY.clear();
+            bmp = decodeAt(data, sample * 2, true);
+        }
+        return bmp;
+    }
+
+    private static Bitmap decodeAt(byte[] data, int sample, boolean lowMemory) {
+        try {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inSampleSize = Math.max(1, sample);
+            if (lowMemory) o.inPreferredConfig = Bitmap.Config.RGB_565;
+            return BitmapFactory.decodeByteArray(data, 0, data.length, o);
+        } catch (OutOfMemoryError e) {
             return null;
         } catch (Throwable t) {
             return null;
@@ -256,7 +318,7 @@ public final class ImageLoader {
     }
 
     public static void clearCache(Context c) {
-        MEMORY.clear();
+        clearMemory();
         deleteChildren(cacheDir(c));
         deleteChildren(mediaCacheDir(c));
     }

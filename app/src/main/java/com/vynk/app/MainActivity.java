@@ -26,7 +26,6 @@ import com.vynk.app.ui.BaseActivity;
 import com.vynk.app.ui.MainPanel;
 import com.vynk.app.ui.Ui;
 import com.vynk.app.util.Prefs;
-import com.vynk.app.database.CallStore;
 import com.vynk.app.database.MessageStore;
 import com.vynk.app.database.ProfileStore;
 import com.vynk.app.database.StatusStore;
@@ -266,7 +265,6 @@ public class MainActivity extends BaseActivity implements SyncManager.Listener {
         ConversationStore.clearAll(app);
         ProfileStore.clearAll(app);
         StatusStore.clearAll(app);
-        CallStore.clearAll(app);
         SyncStore.clearAll(app);
         VynkDatabase.db(app).delete("kv", null, null);
         VynkNotificationManager.cancelAllMessages(app);

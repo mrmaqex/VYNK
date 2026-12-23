@@ -10,13 +10,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
@@ -103,13 +99,6 @@
         <!-- Media -->
         <activity android:name=".media.ImageViewerActivity" android:exported="false" />
         <activity android:name=".media.VideoPlayerActivity" android:exported="false" />
-
-        <!-- Calling -->
-        <activity
-            android:name=".calling.CallActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:showOnLockScreen="true" />
 
         <!-- Settings -->
         <activity android:name=".settings.AppearanceActivity" android:exported="false" />

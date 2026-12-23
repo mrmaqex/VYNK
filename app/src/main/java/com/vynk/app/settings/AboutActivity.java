@@ -63,7 +63,7 @@ public class AboutActivity extends ShellActivity {
         root.addView(version, vlp);
 
         TextView desc = new TextView(this);
-        desc.setText("VYNK is a lightweight messaging app made for the old Android community. It brings private chats, groups, photos, voice messages, statuses and calls back to phones that can no longer run modern messengers.\n\nSupported Android versions: 2.2 Froyo (API 8) to 5.1 Lollipop (API 22).\nBuilt with Java and native Android views. No Google Play Services required.");
+        desc.setText("VYNK is a lightweight messaging app made for the old Android community. It brings private chats, groups, photos, voice messages and statuses back to phones that can no longer run modern messengers.\n\nSupported Android versions: 2.2 Froyo (API 8) to 5.1 Lollipop (API 22).\nBuilt with Java and native Android views. No Google Play Services required.");
         desc.setTextColor(colors.textPrimary);
         desc.setTextSize(14.5f);
         desc.setLineSpacing(3f, 1.15f);

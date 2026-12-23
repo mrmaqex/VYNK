@@ -16,7 +16,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.vynk.app.auth.AuthManager;
-import com.vynk.app.calling.CallActivity;
 import com.vynk.app.database.ProfileStore;
 import com.vynk.app.database.SyncStore;
 import com.vynk.app.messaging.ChatActivity;
@@ -33,7 +32,7 @@ import org.json.JSONObject;
 
 import java.util.List;
 
-/** Full profile with contact, favorite, blocking, reporting and calling actions. */
+/** Full profile with contact, favorite, blocking, reporting and chat actions. */
 public class ProfileActivity extends ShellActivity implements SyncManager.Listener {
     public static final String EXTRA_USER_ID = "user_id";
 
@@ -304,9 +303,7 @@ public class ProfileActivity extends ShellActivity implements SyncManager.Listen
             return;
         }
 
-        // Primary actions row: Message, Voice call, Video call
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        // Primary action: Message
         Button msg = Ui.button(this, colors, "Message", "primary");
         boolean can = profile.canMessage;
         msg.setEnabled(can);
@@ -316,33 +313,11 @@ public class ProfileActivity extends ShellActivity implements SyncManager.Listen
                 startChat();
             }
         });
-        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        row.addView(msg, lp1);
-
-        Button voice = Ui.button(this, colors, "Voice", "accent");
-        voice.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                CallActivity.startOutgoing(ProfileActivity.this, userId, name, "voice");
-            }
-        });
-        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        lp2.leftMargin = (int) (8 * d);
-        row.addView(voice, lp2);
-
-        Button video = Ui.button(this, colors, "Video", "accent");
-        video.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                CallActivity.startOutgoing(ProfileActivity.this, userId, name, "video");
-            }
-        });
-        LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        lp3.leftMargin = (int) (8 * d);
-        row.addView(video, lp3);
-        addButton(row, d, 0);
+        addButton(msg, d, 0);
 
         if (!can) {
             TextView note = new TextView(this);
-            note.setText("Messaging and calls are not available for this account.");
+            note.setText("Messaging is not available for this account.");
             note.setTextColor(colors.textSecondary);
             note.setTextSize(12.5f);
             note.setGravity(Gravity.CENTER);
@@ -448,7 +423,7 @@ public class ProfileActivity extends ShellActivity implements SyncManager.Listen
     private void confirmBlock(final String name) {
         new AlertDialog.Builder(this)
                 .setTitle("Block " + name + "?")
-                .setMessage("Blocked users cannot message you, call you or see your status. They also disappear from your search results.")
+                .setMessage("Blocked users cannot message you or see your status. They also disappear from your search results.")
                 .setPositiveButton("Block", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         blockUser();
