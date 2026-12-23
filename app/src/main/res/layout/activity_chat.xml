@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/chatRoot"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:background="@color/vynk_bg_dark"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/chatHeader"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="2dip"
+        android:paddingRight="2dip"
+        android:paddingTop="6dip"
+        android:paddingBottom="6dip">
+
+        <ImageView
+            android:id="@+id/btnChatBack"
+            android:layout_width="40dip"
+            android:layout_height="40dip"
+            android:contentDescription="@string/back"
+            android:padding="9dip"
+            android:src="@drawable/ic_back" />
+
+        <FrameLayout
+            android:id="@+id/chatAvatarWrap"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="2dip" />
+
+        <LinearLayout
+            android:id="@+id/chatTitleWrap"
+            android:layout_width="0dip"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dip"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvChatTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/vynk_text_primary_dark"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvChatSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/btnVoiceCall"
+            android:layout_width="38dip"
+            android:layout_height="38dip"
+            android:contentDescription="@string/voice_call"
+            android:padding="9dip"
+            android:src="@drawable/ic_call" />
+
+        <ImageView
+            android:id="@+id/btnVideoCall"
+            android:layout_width="38dip"
+            android:layout_height="38dip"
+            android:contentDescription="@string/video_call"
+            android:padding="9dip"
+            android:src="@drawable/ic_video" />
+
+        <ImageView
+            android:id="@+id/btnChatMore"
+            android:layout_width="36dip"
+            android:layout_height="36dip"
+            android:contentDescription="@string/more"
+            android:padding="8dip"
+            android:src="@drawable/ic_more" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/chatDivider"
+        android:layout_width="fill_parent"
+        android:layout_height="1dip"
+        android:background="@color/vynk_divider_dark" />
+
+    <TextView
+        android:id="@+id/tvChatBanner"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="10dip"
+        android:layout_marginRight="10dip"
+        android:layout_marginTop="6dip"
+        android:gravity="center"
+        android:padding="7dip"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <FrameLayout
+        android:layout_width="fill_parent"
+        android:layout_height="0dip"
+        android:layout_weight="1">
+
+        <ListView
+            android:id="@+id/listMessages"
+            android:layout_width="fill_parent"
+            android:layout_height="fill_parent"
+            android:cacheColorHint="#00000000"
+            android:clipToPadding="false"
+            android:divider="@null"
+            android:dividerHeight="0dip"
+            android:paddingTop="6dip"
+            android:paddingBottom="6dip"
+            android:scrollbarStyle="outsideOverlay"
+            android:stackFromBottom="true"
+            android:transcriptMode="normal" />
+
+        <TextView
+            android:id="@+id/tvChatEmpty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="24dip"
+            android:text="No messages yet.\nSay hello!"
+            android:textSize="14sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/replyBar"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="12dip"
+        android:paddingRight="6dip"
+        android:paddingTop="6dip"
+        android:paddingBottom="6dip"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/replyAccent"
+            android:layout_width="3dip"
+            android:layout_height="32dip"
+            android:background="@color/vynk_primary" />
+
+        <LinearLayout
+            android:layout_width="0dip"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dip"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvReplyName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:textColor="@color/vynk_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvReplyText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/btnReplyClose"
+            android:layout_width="36dip"
+            android:layout_height="36dip"
+            android:contentDescription="@string/cancel"
+            android:padding="8dip"
+            android:src="@drawable/ic_close" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/inputBar"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:gravity="bottom"
+        android:orientation="horizontal"
+        android:paddingLeft="4dip"
+        android:paddingRight="4dip"
+        android:paddingTop="4dip"
+        android:paddingBottom="6dip">
+
+        <ImageView
+            android:id="@+id/btnAttach"
+            android:layout_width="42dip"
+            android:layout_height="42dip"
+            android:contentDescription="@string/attach"
+            android:padding="9dip"
+            android:src="@drawable/ic_attach" />
+
+        <EditText
+            android:id="@+id/etMessage"
+            android:layout_width="0dip"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="@string/message_hint"
+            android:inputType="textMultiLine|textCapSentences|textAutoCorrect"
+            android:maxLength="4000"
+            android:maxLines="4"
+            android:minHeight="42dip"
+            android:paddingLeft="12dip"
+            android:paddingRight="12dip"
+            android:paddingTop="10dip"
+            android:paddingBottom="10dip"
+            android:textSize="15sp" />
+
+        <ImageView
+            android:id="@+id/btnSend"
+            android:layout_width="44dip"
+            android:layout_height="44dip"
+            android:contentDescription="@string/send"
+            android:padding="10dip"
+            android:src="@drawable/ic_mic" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/recordBar"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="8dip"
+        android:paddingRight="8dip"
+        android:paddingTop="8dip"
+        android:paddingBottom="8dip"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/btnRecCancel"
+            android:layout_width="42dip"
+            android:layout_height="42dip"
+            android:contentDescription="@string/cancel"
+            android:padding="9dip"
+            android:src="@drawable/ic_trash" />
+
+        <TextView
+            android:id="@+id/tvRecTime"
+            android:layout_width="0dip"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="● 0:00"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/btnRecSend"
+            android:layout_width="44dip"
+            android:layout_height="44dip"
+            android:contentDescription="@string/send"
+            android:padding="10dip"
+            android:src="@drawable/ic_send" />
+    </LinearLayout>
+</LinearLayout>

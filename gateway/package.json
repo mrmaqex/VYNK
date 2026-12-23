@@ -1,0 +1,15 @@
+{
+  "name": "vynk-gateway",
+  "version": "0.1.0",
+  "description": "VYNK gateway: TLS compatibility proxy for very old Android and UDP RTP relay for PCMU voice calls. No dependencies.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "selftest": "node selftest.js"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "license": "MIT",
+  "private": true
+}

@@ -1,0 +1,103 @@
+name: VYNK CI
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build APKs (Android 2.2 - 5.1)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # AGP 4.2.2 compiles against API 30 and needs build-tools 30.0.3.
+          # The action accepts the SDK licenses, so AGP can also resolve anything missing.
+          packages: 'platform-tools platforms;android-30 build-tools;30.0.3'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Build debug and release APKs
+        run: ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease
+
+      - name: Collect versioned APKs
+        run: |
+          set -euo pipefail
+          VERSION="$(grep -oE 'versionName[[:space:]]+"[^"]+"' app/build.gradle | head -n1 | sed -E 's/.*"([^"]+)"/\1/')"
+          if [ -z "$VERSION" ]; then
+            echo "Could not read versionName from app/build.gradle" >&2
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/Vynk-${VERSION}-debug.apk"
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk "dist/Vynk-${VERSION}.apk"
+          else
+            cp app/build/outputs/apk/release/app-release-unsigned.apk "dist/Vynk-${VERSION}.apk"
+          fi
+          ls -la dist
+
+      - name: Print APK summary (aapt)
+        run: |
+          AAPT="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/aapt 2>/dev/null | sort -V | tail -n1 || true)"
+          if [ -n "$AAPT" ] && [ -x "$AAPT" ]; then
+            "$AAPT" dump badging "dist/Vynk-${VERSION}.apk" | grep -E '^(package|sdkVersion|targetSdkVersion|application-label)' || true
+          else
+            echo "aapt not found; skipped badging summary"
+          fi
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vynk-${{ env.VERSION }}-apk
+          path: dist/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+  backend-smoke:
+    name: Backend smoke test
+    # Runs on pushes to main, on manual dispatch, and on pull requests.
+    # Forks and repos without the secrets skip the test steps and pass.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      VYNK_SUPABASE_URL: ${{ secrets.VYNK_SUPABASE_URL }}
+      VYNK_SUPABASE_ANON_KEY: ${{ secrets.VYNK_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run backend smoke test
+        if: env.VYNK_SUPABASE_URL != '' && env.VYNK_SUPABASE_ANON_KEY != ''
+        env:
+          SUPABASE_URL: ${{ env.VYNK_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ env.VYNK_SUPABASE_ANON_KEY }}
+          SMOKE_USE_DEMO_USERS: '1'
+        run: bash scripts/backend-smoke-test.sh
+
+      - name: Skip notice
+        if: env.VYNK_SUPABASE_URL == '' || env.VYNK_SUPABASE_ANON_KEY == ''
+        run: |
+          echo "Backend smoke test skipped. Add VYNK_SUPABASE_URL and VYNK_SUPABASE_ANON_KEY repository secrets to enable it."
+          echo "Use the public Supabase project URL and anon key; the demo users must be seeded (docs/SUPABASE_SETUP.md)."

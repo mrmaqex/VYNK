@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- VYNK core palette (dark theme, default) -->
+    <color name="vynk_primary">#176BFF</color>
+    <color name="vynk_primary_dark">#0F55D6</color>
+    <color name="vynk_primary_soft">#1E3A66</color>
+    <color name="vynk_bg_dark">#071426</color>
+    <color name="vynk_bg_secondary_dark">#10243E</color>
+    <color name="vynk_card_dark">#142B49</color>
+    <color name="vynk_text_primary_dark">#FFFFFF</color>
+    <color name="vynk_text_secondary_dark">#A9B7CC</color>
+    <color name="vynk_divider_dark">#1E3A5F</color>
+    <color name="vynk_online">#22C55E</color>
+    <color name="vynk_error">#EF4444</color>
+    <color name="vynk_warning">#F59E0B</color>
+    <color name="vynk_tick">#8FA3BF</color>
+    <color name="vynk_tick_read">#53B6FF</color>
+    <color name="vynk_bubble_mine">#176BFF</color>
+    <color name="vynk_bubble_mine_text">#FFFFFF</color>
+    <color name="vynk_bubble_other">#142B49</color>
+    <color name="vynk_bubble_other_text">#FFFFFF</color>
+    <color name="vynk_input_bg">#10243E</color>
+    <color name="vynk_overlay">#CC071426</color>
+
+    <!-- Light theme palette -->
+    <color name="vynk_bg_light">#F2F5FA</color>
+    <color name="vynk_bg_secondary_light">#FFFFFF</color>
+    <color name="vynk_card_light">#FFFFFF</color>
+    <color name="vynk_text_primary_light">#0B1B33</color>
+    <color name="vynk_text_secondary_light">#5A6B85</color>
+    <color name="vynk_divider_light">#DCE4EF</color>
+    <color name="vynk_bubble_other_light">#FFFFFF</color>
+    <color name="vynk_bubble_other_text_light">#0B1B33</color>
+    <color name="vynk_input_bg_light">#E8EEF7</color>
+    <color name="vynk_tick_light">#8A9BB5</color>
+</resources>

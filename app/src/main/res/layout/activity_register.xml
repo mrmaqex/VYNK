@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:background="@color/vynk_bg_dark"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dip">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:tag="primary"
+            android:text="Create your account"
+            android:textColor="@color/vynk_text_primary_dark"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dip"
+            android:tag="secondary"
+            android:text="One account, every old Android phone."
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tvError"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dip"
+            android:tag="error"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dip"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.vynk.app.ui.AvatarView
+                android:id="@+id/avatarPreview"
+                android:layout_width="72dip"
+                android:layout_height="72dip" />
+
+            <Button
+                android:id="@+id/btnPickAvatar"
+                style="@style/VynkButtonGhost"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="14dip"
+                android:tag="ghost"
+                android:text="Add profile picture (optional)" />
+
+        </LinearLayout>
+
+        <TextView
+            style="@style/VynkLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dip"
+            android:tag="secondary"
+            android:text="Display name" />
+
+        <EditText
+            android:id="@+id/etDisplayName"
+            style="@style/VynkInput"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:hint="How friends see you"
+            android:inputType="textPersonName"
+            android:maxLength="50" />
+
+        <TextView
+            style="@style/VynkLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dip"
+            android:tag="secondary"
+            android:text="Username" />
+
+        <EditText
+            android:id="@+id/etUsername"
+            style="@style/VynkInput"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:hint="e.g. retro_fan_2011"
+            android:inputType="textNoSuggestions"
+            android:maxLength="20" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dip"
+            android:tag="muted"
+            android:text="3-20 characters: a-z, 0-9 and underscore. Usernames can't be changed."
+            android:textSize="11sp" />
+
+        <TextView
+            style="@style/VynkLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dip"
+            android:tag="secondary"
+            android:text="Email" />
+
+        <EditText
+            android:id="@+id/etEmail"
+            style="@style/VynkInput"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:hint="you@example.com"
+            android:inputType="textEmailAddress"
+            android:maxLength="120" />
+
+        <TextView
+            style="@style/VynkLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dip"
+            android:tag="secondary"
+            android:text="Password" />
+
+        <EditText
+            android:id="@+id/etPassword"
+            style="@style/VynkInput"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:hint="At least 6 characters"
+            android:inputType="textPassword"
+            android:maxLength="100" />
+
+        <TextView
+            style="@style/VynkLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dip"
+            android:tag="secondary"
+            android:text="Confirm password" />
+
+        <EditText
+            android:id="@+id/etConfirm"
+            style="@style/VynkInput"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:hint="Repeat your password"
+            android:inputType="textPassword"
+            android:maxLength="100" />
+
+        <Button
+            android:id="@+id/btnCreate"
+            style="@style/VynkButton"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dip"
+            android:tag="onprimary"
+            android:text="@string/register" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="20dip"
+            android:tag="secondary"
+            android:text="@string/have_account"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnLoginLink"
+            style="@style/VynkButtonGhost"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dip"
+            android:tag="ghost"
+            android:text="@string/login" />
+
+    </LinearLayout>
+</ScrollView>

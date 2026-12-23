@@ -1,0 +1,72 @@
+apply plugin: 'com.android.application'
+
+def vynkProp = { String name, String fallback ->
+    def v = project.findProperty(name)
+    if (v == null) { v = System.getenv(name) }
+    return (v == null || v.toString().trim().isEmpty()) ? fallback : v.toString().trim()
+}
+
+android {
+    compileSdkVersion 30
+    buildToolsVersion "30.0.3"
+
+    defaultConfig {
+        applicationId "com.vynk.app"
+        minSdkVersion 8
+        targetSdkVersion 22
+        versionCode 1
+        versionName "0.1.0"
+
+        buildConfigField "String", "VYNK_VERSION", "\"0.1.0\""
+        buildConfigField "String", "SUPABASE_URL", "\"${vynkProp('VYNK_SUPABASE_URL', 'https://byfeumokioaxkithjkao.supabase.co')}\""
+        buildConfigField "String", "SUPABASE_ANON_KEY", "\"${vynkProp('VYNK_SUPABASE_ANON_KEY', '')}\""
+        buildConfigField "String", "GATEWAY_URL", "\"${vynkProp('VYNK_GATEWAY_URL', '')}\""
+        buildConfigField "String", "RTC_GATEWAY_URL", "\"${vynkProp('VYNK_RTC_GATEWAY_URL', '')}\""
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_7
+        targetCompatibility JavaVersion.VERSION_1_7
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+            debuggable true
+        }
+        release {
+            minifyEnabled false
+            debuggable false
+            // Signed with the debug key by default so that release artifacts install on old phones.
+            // Configure a real keystore with VYNK_KEYSTORE_* Gradle properties for production.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    lintOptions {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    packagingOptions {
+        exclude 'META-INF/*'
+    }
+}
+
+// Optional release signing for CI / maintainers (never commit keystore files)
+if (project.hasProperty('VYNK_KEYSTORE_FILE')) {
+    android.signingConfigs {
+        release {
+            storeFile file(project.property('VYNK_KEYSTORE_FILE'))
+            storePassword project.property('VYNK_KEYSTORE_PASSWORD')
+            keyAlias project.property('VYNK_KEY_ALIAS')
+            keyPassword project.property('VYNK_KEY_PASSWORD')
+        }
+    }
+    android.buildTypes.release.signingConfig android.signingConfigs.release
+}
+
+dependencies {
+    // VYNK 0.1.0 intentionally uses no third-party libraries.
+    // Everything is built on Java and framework APIs available since Android 2.2 (API 8).
+}

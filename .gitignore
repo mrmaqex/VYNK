@@ -1,0 +1,26 @@
+# Build output
+.gradle/
+build/
+app/build/
+*.apk
+*.ap_
+*.dex
+*.class
+# ...but keep the versioned release APKs in dist/
+!dist/*.apk
+
+# IDE
+.idea/
+*.iml
+.vscode/
+local.properties
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets (never commit)
+.env
+*.jks
+*.keystore
+keystore.properties

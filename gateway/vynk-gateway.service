@@ -1,0 +1,25 @@
+# /etc/systemd/system/vynk-gateway.service
+# 1. Copy this folder to /opt/vynk-gateway
+# 2. Copy gateway/.env.example to /etc/vynk-gateway.env and fill in the values
+# 3. sudo systemctl daemon-reload && sudo systemctl enable --now vynk-gateway
+[Unit]
+Description=VYNK gateway (TLS compatibility proxy + UDP relay)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=vynk
+Group=vynk
+WorkingDirectory=/opt/vynk-gateway
+EnvironmentFile=/etc/vynk-gateway.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,22 @@
+# Example Caddyfile for VYNK gateway.
+# Put Caddy in front of the gateway (gateway listens on plain HTTP 127.0.0.1:8787).
+# Caddy gets and renews the HTTPS certificate automatically.
+#
+# IMPORTANT: Caddy's default TLS settings reject TLS 1.0/1.1 and old cipher suites,
+# so Android 2.2 - 4.0.3 (API 8-15) cannot connect through Caddy with defaults.
+# For those phones, serve TLS directly from Node (set TLS_CERT and TLS_KEY) or lower
+# Caddy's minimum TLS version and allow legacy cipher suites at your own risk.
+#
+# Firewall: allow TCP 443 and UDP 30000-31000. UDP audio goes directly to the gateway,
+# not through Caddy.
+
+vynk-gateway.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8787 {
+		# keep request bodies for Supabase Storage uploads
+		flush_interval -1
+	}
+	request_body {
+		max_size 52MB
+	}
+}
