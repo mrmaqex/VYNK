@@ -1,8 +1,9 @@
 # VYNK 0.1.0 setup guide
 
-This guide rebuilds the backend and the gateway from scratch. The hosted project used by the default
-APK is `byfeumokioaxkithjkao.supabase.co`; you can point the app at your own project with the Gradle
-properties below.
+This guide rebuilds the backend and, optionally, the call relay from scratch. The hosted project used
+by the default APK is `byfeumokioaxkithjkao.supabase.co`; you can point the app at your own project
+with the Gradle properties below. Accounts, chats, media and statuses talk to Supabase directly on
+every supported Android version (2.2 – 5.1); no gateway or extra hosting is needed for them.
 
 ## 1. Supabase
 
@@ -38,31 +39,31 @@ bash scripts/backend-smoke-test.sh
 The service-role key is only used by the script to create confirmed test users; it is not needed by
 the app. With existing demo users set `SMOKE_USE_DEMO_USERS=1`.
 
-## 2. Gateway (calls, and Android 2.2 – 4.4)
+## 2. Call relay (optional, calls only)
 
-The gateway is a zero-dependency Node.js (18+) service in `gateway/`.
+Voice and video calls need the UDP relay in `gateway/`, a zero-dependency Node.js (18+) service.
+Skip this section if you do not need calls; the app then shows a clear message when someone tries to
+call. Messaging, accounts, media, statuses and notifications never use the relay.
 
 1. Copy `gateway/.env.example` to `/etc/vynk-gateway.env` and set:
-   - `SUPABASE_URL`, `SUPABASE_ANON_KEY` (used for `/sb/*` and token checks)
+   - `SUPABASE_URL`, `SUPABASE_ANON_KEY` (used to check callers' tokens before a relay is allocated)
    - `PUBLIC_HOST` (public hostname or IP that phones can reach, returned by `/rtc/prepare`)
    - `TLS_CERT`, `TLS_KEY` (PEM paths; Caddy can issue them automatically)
    - `RELAY_PORT_MIN`, `RELAY_PORT_MAX` (open these UDP ports in the firewall)
    - `PORT` (default 8787)
 2. Use `gateway/Caddyfile.example` (automatic HTTPS) and `gateway/vynk-gateway.service` (systemd).
 3. Open ports: TCP 443 (Caddy) and the UDP relay range.
-4. Check: `curl https://gateway.example.com/sb/rest/v1/` with the anon `apikey` header, and
-   `node gateway/selftest.js` locally.
+4. Check: `curl https://relay.example.com/health`, and `node gateway/selftest.js` locally.
 
-Build the app with the gateway:
+Build the app with the relay (optional; omit it for messaging-only builds):
 
 ```bash
-./gradlew assembleRelease \
-  -PVYNK_GATEWAY_URL=https://gateway.example.com/sb \
-  -PVYNK_RTC_GATEWAY_URL=https://gateway.example.com
+./gradlew assembleRelease -PVYNK_RTC_GATEWAY_URL=https://relay.example.com
 ```
 
-The `/sb` suffix is required. `VYNK_GATEWAY_URL` is used on API 8 – 19. `VYNK_RTC_GATEWAY_URL` is used
-for calls on every version; if it is empty the app derives it from `VYNK_GATEWAY_URL` minus `/sb`.
+`VYNK_RTC_GATEWAY_URL` is used for calls on every Android version. The relay's legacy `/sb/*` HTTPS
+proxy is no longer needed by the app: Android 2.2 – 4.4 talk to Supabase through the in-app TLS 1.2
+client, and Android 5.0+ use the system TLS stack.
 
 ## 3. Build and install the APK
 
@@ -75,8 +76,8 @@ export ANDROID_HOME=/path/to/android-sdk
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Other backend settings: `-PVYNK_SUPABASE_URL=... -PVYNK_SUPABASE_ANON_KEY=...` (or the environment
-variables with the same names). Production signing: `VYNK_KEYSTORE_FILE`, `VYNK_KEYSTORE_PASSWORD`,
+Supabase settings: `-PVYNK_SUPABASE_URL=... -PVYNK_SUPABASE_ANON_KEY=...` (or the environment variables
+with the same names). Production signing: `VYNK_KEYSTORE_FILE`, `VYNK_KEYSTORE_PASSWORD`,
 `VYNK_KEY_ALIAS`, `VYNK_KEY_PASSWORD`.
 
 GitHub Actions (`.github/workflows/android.yml`) builds both APKs on every push and uploads the
