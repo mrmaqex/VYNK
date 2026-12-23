@@ -8,38 +8,52 @@ emulator (x86 images, KVM, headless) with the live Supabase project `byfeumokioa
 | Android | API | Emulator | Tested |
 | --- | --- | --- | --- |
 | 5.1.1 | 22 | 480×800, 240 dpi | Launch, login, session restore, 4 tabs, synced chats/groups, chat history, send text, receipts, dark/light theme, wallpapers, screenshots |
-| 4.4.2 | 19 | 480×800, 240 dpi | Direct TLS fails (see below). With local gateway: login, sync, chat list, real voice call (prepare → start → accept → RTP relay → hang-up) |
-| 2.3.7 | 10 | 320×480, 160 dpi | Install, launch, login screen, login through local gateway, synced chat list |
-| 4.1.2 | 16 | — | System image was fetched but no emulator run was completed. Not verified. |
-| 2.2, 2.3.3–2.3.6, 3.x, 4.0–4.3, 5.0 | 8–9, 11–18, 20–21 | — | Not run. Built for API 8+; not verified on a device. |
+| 4.4.2 | 19 | 480×800, 240 dpi | No gateway. Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, chat history, send text (stored in Supabase and visible on the 4.1.2 and 2.3.7 emulators). Earlier, with a local relay build: real voice call (see Finding 2) |
+| 4.1.2 | 16 | 480×800, 240 dpi | No gateway. Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list with the message from 4.4.2 |
+| 2.3.7 | 10 | 320×480, 160 dpi | No gateway. Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message from 4.4.2. Known display issue (see Finding 3) |
+| 2.2, 3.x, 4.0–4.0.3, 4.1–4.3 (other), 5.0 | 8–9, 11–15, 17–18, 20–21 | — | Not run. Built for API 8+; not verified on a device. |
 
-## Finding 1: TLS on Android 4.1 – 4.4
+## Finding 1: TLS on Android 2.2 – 4.4
 
-Android 4.4.2 supports TLS 1.2, but it is disabled by default for `SSLSocket`. The app wraps the
-`HttpsURLConnection` socket factory (`Tls12SocketFactory`) to enable TLS 1.2.
+The Supabase endpoint only accepts TLS 1.2/1.3 with ECDSA certificates and AES-GCM (or ChaCha20)
+cipher suites, and its chain is `*.supabase.co` → GTS Intermediate WE6 (P-384) → GTS Root R4 (P-384).
+Android 2.2 – 4.0 has no TLS 1.2, Android 4.1 – 4.4 offers only CBC cipher suites with ECDSA, and
+none of those versions trust GTS Root R4. The platform therefore cannot connect directly.
 
-That was not enough. A direct handshake probe showed:
+**Solution in the app (no helper server, no proxy, no hosting).** For `Build.VERSION.SDK_INT < 20`
+the app swaps in its own TLS 1.2 client (`com.vynk.app.networking.tls`) through
+`HttpsURLConnection.setSSLSocketFactory` + a `HostnameVerifier`:
 
-- Client offered TLS 1.2 with cipher suites `TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA` and similar.
-- Server answered `sslv3 alert handshake failure`.
-- The Supabase endpoint only accepts AES-GCM (or ChaCha20) cipher suites with its ECDSA certificate.
-  Verified from a desktop with `openssl s_client`: CBC-only handshakes fail, GCM succeeds.
-- Android 4.4's `SSLSocket.getSupportedCipherSuites()` contains no GCM suites at all.
+- One cipher suite: `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256` (P-256 ECDHE, AES-128-GCM, SHA-256),
+  with SNI, `renegotiation_info`, `supported_groups`, `ec_point_formats`, signature algorithms
+  `ecdsa_secp256r1_sha256` / `ecdsa_secp384r1_sha384`, and extended master secret.
+- Certificate chain validation against the pinned GTS Root R4 certificate (`PinnedTrust`): leaf host
+  name, validity dates, CA flags, path length, EKU and every ECDSA signature are checked. The pinned
+  root is trusted by key; a cross-signed copy of the root sent by the server is accepted only when its
+  subject and public key equal the pinned root.
+- The handshake's `ServerKeyExchange` ECDSA signature is verified with the leaf public key.
+- AES-128-GCM, SHA-256/SHA-384, ECDSA verification and ECDH are implemented in the package
+  (`AesGcm`, `Sha2`, `Ec`, `Der`, `X509Cert`, `Tls12Engine`), all in plain Java with no Android imports.
+- Android 5.0+ keeps the normal system TLS stack.
 
-Conclusion: **Android 2.2 – 4.4 cannot connect directly to Supabase** (2.2 – 4.0 also lacks TLS 1.2).
-`SupabaseConfig` sends API < 20 to the VYNK HTTPS gateway when `VYNK_GATEWAY_URL` is set, and the
-default build shows a clear message when it is not set. TLS verification stays on.
-
-The gateway accepts TLS 1.0/1.2 with both GCM and CBC suites (see `TLS_CIPHERS` in `gateway/server.js`)
-so old devices can connect to it with a valid certificate; it then talks to Supabase over TLS 1.2+.
+**Performance on old Android.** The first version verified all ECDSA signatures (P-384 chain and
+P-256 server key) and did the ECDH key exchange with pure `BigInteger` math. That was fast on a
+desktop (167 ms handshake) and on the Android 2.3.7 emulator, but on Android 4.4.2's Dalvik VM a
+single handshake ran for minutes in `Ec.verifyEcdsa` and caused constant GC. `PlatformCrypto` now
+uses the platform EC provider (`Signature`, `KeyFactory`, `KeyPairGenerator`, `KeyAgreement`) for
+ECDSA verification and P-256 ECDH on Android 4.0+ (API 11+), which brought the 4.4.2 handshake down to
+well under a second; the pure-Java `BigInteger` code remains as the fallback for Android 2.2 – 2.3.
+The desktop test against the live endpoint (raw socket, `HttpsURLConnection` GET `/auth/v1/settings`,
+POST `/auth/v1/token?grant_type=password`) still passes with the platform path.
 
 ## Finding 2: calls on Android 4.4.2
 
-With the gateway running on the host (`RTC_DEV_ALLOW_ANY=1`, `PUBLIC_HOST=10.0.2.2`) and a test APK
-built with `-PVYNK_GATEWAY_URL=http://10.0.2.2:8787/sb -PVYNK_RTC_GATEWAY_URL=http://10.0.2.2:8787`:
+This test ran before the in-app TLS client was added, with a test APK built for a local HTTP relay
+(`RTC_DEV_ALLOW_ANY=1`, `PUBLIC_HOST=10.0.2.2`). The call code is unchanged since then; app traffic no
+longer uses the relay's HTTP proxy.
 
 1. Bob (on the emulator) opened the chat with Alice and tapped the voice call button.
-2. The gateway log showed `rtc session created, ports=30096/30103, active=1`.
+2. The relay log showed `rtc session created, ports=30096/30103, active=1`.
 3. The call screen showed "Calling…".
 4. A script logged in as Alice through the Supabase REST API, read the ringing call, called
    `respond_call(p_accept => true)` and sent PCMU RTP packets to the relay's callee port.
@@ -61,8 +75,9 @@ not found yet. Check on real Gingerbread hardware before trusting API 10 visuals
 
 ## Things not verified in this session
 
-- Froyo (API 8) and Honeycomb/Ice Cream Sandwich versions.
-- A public HTTPS gateway deployment (only local HTTP loopback was used for the old-version test).
+- Froyo (API 8), other Honeycomb/Ice Cream Sandwich versions, and API 20 – 21.
+- A physical old phone: all results above come from emulators. No real device was available.
+- A public call relay deployment (only a local relay was used for the call test in Finding 2).
 - Media picking and uploads, voice note recording and playback, status publishing and viewing,
   group admin changes, notifications, phone contact sync, password recovery — backend covered by
   `scripts/backend-smoke-test.sh`, UI not clicked through in this session.

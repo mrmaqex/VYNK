@@ -1,16 +1,25 @@
 package com.vynk.app.networking;
 
-import android.os.Build;
-
 import com.vynk.app.BuildConfig;
 
-/** Build-time backend configuration. */
+/**
+ * Build-time backend configuration.
+ *
+ * All Android versions talk to Supabase directly. Android 2.2 - 4.4 cannot negotiate
+ * the TLS 1.2 / AES-GCM connection that Supabase requires, so LegacyTls gives those
+ * versions an in-app TLS 1.2 client (see LegacyTlsSocket). No helper server is needed.
+ */
 public final class SupabaseConfig {
     private SupabaseConfig() {
     }
 
     public static String directUrl() {
         return trimSlash(BuildConfig.SUPABASE_URL);
+    }
+
+    /** Base URL for Supabase REST/Auth/Storage calls (always the direct Supabase URL). */
+    public static String baseUrl() {
+        return directUrl();
     }
 
     public static String gatewayUrl() {
@@ -25,28 +34,7 @@ public final class SupabaseConfig {
         return BuildConfig.SUPABASE_ANON_KEY;
     }
 
-    /**
-     * Android 2.2 - 4.0 (API 8-15) has no TLS 1.2 at all, and Android 4.1 - 4.4 (API 16-19)
-     * only offers CBC cipher suites while Supabase requires AES-GCM. Both ranges therefore talk
-     * to the Vynk HTTPS gateway when one is configured. The gateway terminates HTTPS with a
-     * valid certificate and forwards to Supabase over TLS 1.2+.
-     */
-    public static String baseUrl() {
-        if (Build.VERSION.SDK_INT < 20) {
-            String gw = gatewayUrl();
-            if (gw.length() > 0) return gw;
-        }
-        return directUrl();
-    }
-
-    public static boolean needsLegacyGateway() {
-        return Build.VERSION.SDK_INT < 20 && gatewayUrl().length() == 0;
-    }
-
-    public static boolean isUsingGateway() {
-        return Build.VERSION.SDK_INT < 20 && gatewayUrl().length() > 0;
-    }
-
+    /** Base URL of the optional audio relay used for voice calls (not needed for messaging). */
     public static String rtcBaseUrl() {
         return rtcGatewayUrl();
     }

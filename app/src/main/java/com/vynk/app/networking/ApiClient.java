@@ -1,7 +1,5 @@
 package com.vynk.app.networking;
 
-import android.os.Build;
-
 import com.vynk.app.auth.AuthManager;
 
 import java.io.ByteArrayOutputStream;
@@ -13,7 +11,6 @@ import java.net.URL;
 import java.util.Map;
 
 import javax.net.ssl.HttpsURLConnection;
-import javax.net.ssl.SSLSocketFactory;
 
 /**
  * Small HTTPS client built on HttpURLConnection.
@@ -48,12 +45,6 @@ public final class ApiClient {
     public static ApiResponse execute(String method, String path, String jsonBody, boolean auth,
                                        byte[] rawBody, String contentType, Map<String, String> extraHeaders) {
         ApiResponse out = new ApiResponse();
-        if (SupabaseConfig.needsLegacyGateway()) {
-            out.networkError = true;
-            out.code = 0;
-            out.error = "Android 2.2 - 4.4 needs the VYNK HTTPS gateway. This build has no gateway address (VYNK_GATEWAY_URL). See README.";
-            return out;
-        }
         HttpURLConnection conn = null;
         try {
             String base = SupabaseConfig.baseUrl();
@@ -85,11 +76,8 @@ public final class ApiClient {
                 }
             }
             if (conn instanceof HttpsURLConnection) {
-                HttpsURLConnection https = (HttpsURLConnection) conn;
-                if (Build.VERSION.SDK_INT >= 16 && Build.VERSION.SDK_INT < 21) {
-                    SSLSocketFactory factory = Tls12SocketFactory.create();
-                    if (factory != null) https.setSSLSocketFactory(factory);
-                }
+                // Android 2.2 - 4.4 uses the in-app TLS 1.2 client; Android 5.0+ uses the platform TLS stack.
+                LegacyTls.configure((HttpsURLConnection) conn);
             }
             byte[] payload = rawBody;
             if (payload == null && jsonBody != null) {
@@ -125,7 +113,7 @@ public final class ApiClient {
             String msg = t.getMessage();
             String cls = t.getClass().getName();
             if (cls.indexOf("ssl") >= 0 || cls.indexOf("SSL") >= 0 || cls.indexOf("Certificate") >= 0 || cls.indexOf("certificate") >= 0) {
-                out.error = "Secure connection failed. Check the device date and time. On Android 4.4 and older, the VYNK HTTPS gateway must be configured.";
+                out.error = "Secure connection failed. Check the device date and time, then try again.";
             } else if (msg == null || msg.length() == 0) {
                 out.error = "Network error. Check your connection and try again.";
             } else {

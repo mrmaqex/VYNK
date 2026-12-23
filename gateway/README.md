@@ -1,20 +1,25 @@
-# VYNK gateway
+# VYNK call relay (gateway)
 
-A small Node.js service (version 0.1.0) that does two jobs for VYNK:
+A small Node.js service (version 0.1.0) that relays call audio for VYNK. It allocates two UDP ports per
+call and forwards the PCMU (G.711 µ-law) audio packets between the two phones. Phones on mobile data or
+behind NAT cannot reach each other directly, so the relay sits in the middle.
 
-1. **TLS compatibility proxy** for very old Android. Android 2.2 – 4.0.3 (API 8–15) cannot use TLS 1.2, but Supabase requires TLS 1.2. The gateway accepts the connection from the phone and forwards every request under `/sb/...` to your Supabase project.
-2. **Call relay** for voice calls. It allocates two UDP ports per call and forwards the PCMU (G.711 µ-law) audio packets between the two phones. Phones on mobile data or behind NAT cannot reach each other directly, so the relay sits in the middle.
+The app does **not** need this relay for accounts, chats, media or statuses. Android 2.2 – 4.4 talk to
+Supabase directly through the TLS 1.2 client built into the app (`app/src/main/java/com/vynk/app/networking/tls/`),
+and Android 5.0+ use the system TLS stack. No helper server, proxy or hosting server is needed for them.
+The relay's old `/sb/*` HTTPS proxy route is still in `server.js` for older builds, but current builds
+do not use it.
 
 It has no dependencies. You need Node.js 16 or newer.
 
 ## When do you need it?
 
-| Android version | API | What it needs |
-| --- | --- | --- |
-| 2.2 – 4.0.3 | 8–15 | **Both** jobs. Set `VYNK_GATEWAY_URL=https://<host>/sb` when you build the app. Voice calls need `VYNK_RTC_GATEWAY_URL=https://<host>`. |
-| 4.1 – 5.1 | 16–22 | No proxy. The app talks to Supabase directly (TLS 1.2). Voice calls still need `VYNK_RTC_GATEWAY_URL=https://<host>` (without `/sb`). |
+| Android version | API | Accounts and messaging | Voice/video calls |
+| --- | --- | --- | --- |
+| 2.2 – 5.1 | 8–22 | Direct to Supabase, no gateway | `VYNK_RTC_GATEWAY_URL=https://<host>` |
 
-Without the gateway, the app still installs and runs on Android 2.2 – 4.0.3, but it shows a clear message that a gateway URL is required and cannot log in.
+Without `VYNK_RTC_GATEWAY_URL`, the app still installs, runs and messages normally; it shows a clear
+message when someone tries to start or accept a call.
 
 Video calls in VYNK 0.1.0 use the same relay for audio. Video is not streamed in 0.1.0 (see the main README).
 
@@ -42,14 +47,14 @@ curl https://your-host/health            # {"ok":true,...}
 | `SUPABASE_ANON_KEY` | – | The public anon key. **Never** put the service_role key here. Used only to check callers' tokens with Supabase Auth. |
 | `PUBLIC_HOST` | Host header | Hostname or IP that phones use for UDP audio. Set it to your public IP or domain. |
 | `RELAY_PORT_MIN` / `RELAY_PORT_MAX` | `30000` / `31000` | UDP port range for call relays. Open this range in the firewall (UDP only). |
-| `TLS_CERT` / `TLS_KEY` | – | Paths to the certificate and key. If both are set, the gateway serves HTTPS itself. |
+| `TLS_CERT` / `TLS_KEY` | – | Paths to the certificate and key. If both are set, the relay serves HTTPS itself. |
 | `TLS_MIN_VERSION` | `TLSv1` | Lowest TLS version. Old phones need `TLSv1`. Set `TLSv1.2` if you have no very old phones. |
 | `TLS_CIPHERS` | legacy-friendly list | Cipher list for old Android. Clear it to use Node defaults. |
 | `RTC_DEV_ALLOW_ANY` | `0` | `1` skips the Supabase token check. **Local self-test only.** |
 
 ### TLS options
 
-* **Direct TLS (recommended for API 8–15):** get a certificate (for example with certbot) and set `TLS_CERT` and `TLS_KEY`. Node then serves HTTPS with TLS 1.0 and legacy cipher suites, which Android 2.2 – 4.0.3 can use.
+* **Direct TLS (recommended for old phones):** get a certificate (for example with certbot) and set `TLS_CERT` and `TLS_KEY`. Node then serves HTTPS with TLS 1.0 and legacy cipher suites, which Android 2.2 – 4.0.3 can use for `/rtc/prepare`.
 * **Behind Caddy or nginx:** leave `TLS_CERT`/`TLS_KEY` empty and proxy `https://your-host` to `http://127.0.0.1:8787` (see `Caddyfile.example`). Caddy's default TLS settings do **not** accept TLS 1.0 or old cipher suites, so very old phones cannot connect through Caddy with default settings. Use this only when your oldest phones are Android 4.1+ or you tune TLS yourself.
 
 ### Firewall and network
@@ -62,9 +67,9 @@ curl https://your-host/health            # {"ok":true,...}
 
 | Method | Path | Description |
 | --- | --- | --- |
-| any | `/sb/<path>` | Forwarded to `${SUPABASE_URL}/<path>` with the same method, headers and body. `accept-encoding` is forced to `identity`. Timeout 60 s. |
-| `POST` | `/rtc/prepare` | Header `Authorization: Bearer <supabase access token>`. The gateway checks the token with `GET ${SUPABASE_URL}/auth/v1/user`. Returns the relay allocation. |
+| `POST` | `/rtc/prepare` | Header `Authorization: Bearer <supabase access token>`. The relay checks the token with `GET ${SUPABASE_URL}/auth/v1/user`. Returns the relay allocation. |
 | `GET` | `/health` | `{"ok":true,"sessions":<n>,...}` |
+| any | `/sb/<path>` | Legacy HTTPS proxy to `${SUPABASE_URL}/<path>` (not used by current app builds). |
 
 `POST /rtc/prepare` response:
 
@@ -92,14 +97,14 @@ curl https://your-host/health            # {"ok":true,...}
 
 ## App build settings
 
-Set these Gradle properties (or environment variables) when you build VYNK:
+Set this Gradle property (or environment variable) when you build VYNK with call support:
 
 ```properties
-VYNK_GATEWAY_URL=https://gateway.example.com/sb
 VYNK_RTC_GATEWAY_URL=https://gateway.example.com
 ```
 
-`VYNK_GATEWAY_URL` is used on API 8–15 only. `VYNK_RTC_GATEWAY_URL` is used for call relay allocation on all versions.
+`VYNK_RTC_GATEWAY_URL` is used for call relay allocation on all Android versions. If it is empty, the app
+falls back to `VYNK_GATEWAY_URL` minus a trailing `/sb`. Neither setting is needed for messaging.
 
 ## Self-test
 

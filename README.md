@@ -8,7 +8,7 @@
 VYNK is one app for the old Android community. It has private and group chat, pictures, voice messages,
 files, 24-hour statuses, contacts, profiles, blocking and reporting, privacy controls, notifications
 without Google Play Services, a dark and a light theme, and real voice and video calling on top of
-Supabase and a small self-hosted media gateway.
+Supabase and an optional self-hosted relay for call audio.
 
 ## Download
 
@@ -21,19 +21,22 @@ Both files come from the same source. They report `versionName 0.1.0`, `minSdkVe
 
 The files in `dist/` are built from this repository. CI (`.github/workflows/android.yml`) builds the same two APKs and uploads them as the artifact `vynk-0.1.0-apk`.
 
-> **Before you install:** the default build talks to Supabase directly. That works on Android 5.0 and newer.
-> Android 2.2 – 4.4 needs the VYNK HTTPS gateway, and calls need the VYNK media gateway. See
-> [Gateway and old Android versions](#gateway-and-old-android-versions). The default build shows a clear
-> message for calls instead of pretending to connect.
+> **Before you install:** the default build talks to Supabase directly on every supported Android version,
+> with no helper server and no hosting. Android 5.0 and newer use the system TLS stack; Android 2.2 – 4.4 use
+> a TLS 1.2 client built into the app (see [Old Android versions and TLS](#old-android-versions-and-tls)).
+> Voice and video calls need the optional VYNK call relay (`VYNK_RTC_GATEWAY_URL`); without it the app shows
+> a clear message for calls instead of pretending to connect.
 
 ## Supported Android versions
 
-| Android | API | Direct Supabase | Needs HTTPS gateway |
+| Android | API | Direct Supabase | How |
 | --- | --- | --- | --- |
-| 2.2 – 3.2 | 8 – 13 | No (no TLS 1.2) | Yes |
-| 4.0 | 14 – 15 | No (TLS 1.0 only before 4.1) | Yes |
-| 4.1 – 4.4 | 16 – 19 | No (no AES-GCM cipher suites; tested on 4.4.2) | Yes |
-| 5.0 – 5.1 | 20 – 22 | Yes | No |
+| 2.2 – 3.2 | 8 – 13 | Yes (tested on 2.3.7) | In-app TLS 1.2 client, pure-Java crypto |
+| 4.0 | 14 – 15 | Yes | In-app TLS 1.2 client with the platform EC provider |
+| 4.1 – 4.4 | 16 – 19 | Yes (tested on 4.1.2 and 4.4.2) | In-app TLS 1.2 client with the platform EC provider |
+| 5.0 – 5.1 | 20 – 22 | Yes (tested on 5.1.1) | System TLS stack |
+
+No helper server, no proxy and no hosting server is needed for accounts, chats, media or statuses.
 
 - Java only, native Android Views. No Kotlin, no Compose, no AndroidX, no Material library, no third-party dependencies at all.
 - No Google Play Services. Background sync uses a background `Service` with a `Handler` loop plus `AlarmManager` and a boot receiver.
@@ -75,11 +78,11 @@ The files in `dist/` are built from this repository. CI (`.github/workflows/andr
 
 **Calling**
 - Real call signalling in Supabase (`start_call`, `respond_call`, `end_call`, `calls` table) for voice and video calls.
-- Real-time media: PCMU (G.711) RTP, 8 kHz, 20 ms frames, over a UDP relay allocated by the VYNK gateway. Works on every API level from 8, no WebRTC library needed.
+- Real-time media: PCMU (G.711) RTP, 8 kHz, 20 ms frames, over a UDP relay allocated by the optional VYNK call relay. Works on every API level from 8, no WebRTC library needed.
 - Voice call screen: mute, speaker, duration, connection state. Incoming call screen with accept/decline, ring vibration, and a notification when the app is in the background.
 - Video call screen: same audio path, live local camera preview, camera flip where the phone has a front camera.
 - **Limitation:** video calls do not transmit the other person's video in 0.1.0. The preview is local and the voice is live. The screen says this too.
-- **Limitation:** calls need `VYNK_RTC_GATEWAY_URL` at build time. Without it the app says the call gateway is not configured.
+- **Limitation:** calls need `VYNK_RTC_GATEWAY_URL` at build time. Without it the app says the call relay is not configured.
 
 **Notifications, privacy, safety**
 - Message, group, missed-call and incoming-call notifications with sound, vibration and preview toggles. No Play Services needed.
@@ -94,7 +97,7 @@ The files in `dist/` are built from this repository. CI (`.github/workflows/andr
 
 ## What is honest about security
 
-VYNK 0.1.0 does **not** implement end-to-end encryption and does not claim to. Messages are encrypted in transit (TLS) and protected by Supabase Row Level Security, so only conversation members can read them. The optional HTTPS gateway terminates TLS for old devices and forwards to Supabase; it does not log tokens or message bodies.
+VYNK 0.1.0 does **not** implement end-to-end encryption and does not claim to. Messages are encrypted in transit (TLS) and protected by Supabase Row Level Security, so only conversation members can read them. Android 2.2 – 4.4 do not trust the current Supabase root CA (GTS Root R4) and cannot negotiate TLS 1.2 with AES-GCM, so the app carries its own TLS 1.2 client for those versions. It pins GTS Root R4, checks the host name, validity dates and every certificate signature, and never disables verification. If Supabase changes its certificate authority, the pinned root in the app must be updated.
 
 ## Screenshots
 
@@ -108,24 +111,32 @@ VYNK 0.1.0 does **not** implement end-to-end encryption and does not claim to. M
 
 The screenshots show a live Supabase project with test data, not mock-ups.
 
-## Gateway and old Android versions
+## Old Android versions and TLS
 
-The gateway lives in [`gateway/`](gateway/README.md). It is a zero-dependency Node.js service with two jobs:
+Supabase only accepts TLS 1.2 (or newer) with AES-GCM cipher suites and serves a certificate from
+Google Trust Services (`GTS Root R4 → GTS Intermediate WE6 → *.supabase.co`). Android 2.2 – 4.4 has no
+GCM cipher suites, and Android 2.2 – 4.0 has no TLS 1.2 at all, so the platform cannot connect directly.
 
-1. **HTTPS compatibility proxy** (`/sb/*` → Supabase). Android 2.2 – 4.4 cannot talk to Supabase directly: 2.2 – 4.0 has no TLS 1.2, and 4.1 – 4.4 only offers CBC cipher suites while Supabase requires AES-GCM. The gateway accepts those devices over HTTPS (with a valid certificate) and forwards to Supabase over TLS 1.2+.
-2. **Call gateway** (`/rtc/prepare` + UDP relay). It checks the Supabase access token, allocates a pair of UDP ports and relays PCMU RTP between caller and callee.
+VYNK solves this inside the APK. On Android 2.2 – 4.4 (`Build.VERSION.SDK_INT < 20`) every API call
+uses `com.vynk.app.networking.tls`, a small TLS 1.2 client written in plain Java:
 
-Build with the gateway addresses:
+- TLS 1.2 with `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256` (P-256 ECDHE, AES-128-GCM, SHA-256), SNI and extended master secret.
+- Certificate chain validation against the pinned GTS Root R4 certificate, including host name, validity dates, CA flags and ECDSA signatures.
+- AES-GCM, SHA-256/384, ECDSA and ECDH implemented in the app. On Android 4.0+ the platform EC provider is used for ECDSA and ECDH so the handshake stays fast; Android 2.2 – 2.3 falls back to the pure-Java math.
+- No helper server, no proxy, no gateway and no extra hosting are involved.
+
+Android 5.0+ uses the normal system TLS stack. Calls still need the optional UDP call relay in
+[`gateway/`](gateway/README.md), which no longer proxies app traffic.
+
+Build (no extra settings for accounts and messaging; `VYNK_RTC_GATEWAY_URL` is only for calls):
 
 ```bash
-./gradlew assembleRelease \
-  -PVYNK_GATEWAY_URL=https://gateway.example.com/sb \
-  -PVYNK_RTC_GATEWAY_URL=https://gateway.example.com
+./gradlew assembleRelease
+# optional, for voice/video call audio:
+./gradlew assembleRelease -PVYNK_RTC_GATEWAY_URL=https://relay.example.com
 ```
 
-`VYNK_GATEWAY_URL` is used on API 8 – 19 (the `/sb` suffix is required). `VYNK_RTC_GATEWAY_URL` is used for calls on every version. When `VYNK_RTC_GATEWAY_URL` is empty, the app derives it from `VYNK_GATEWAY_URL` without the `/sb` suffix. Nothing in the APK requires a gateway on Android 5.0+ if you only need messaging.
-
-Deployment steps for the gateway (Caddy for automatic HTTPS, systemd unit, environment variables) are in [`gateway/README.md`](gateway/README.md).
+Deployment steps for the call relay (Caddy for automatic HTTPS, systemd unit, environment variables) are in [`gateway/README.md`](gateway/README.md).
 
 ## Backend setup
 
@@ -134,7 +145,7 @@ Deployment steps for the gateway (Caddy for automatic HTTPS, systemd unit, envir
 - The APK contains only the public anon key. The service-role key is never in the APK or in this repository.
 - `scripts/backend-smoke-test.sh` tests auth, RLS, RPCs and storage against a live project (121 checks).
 
-See [`docs/SETUP.md`](docs/SETUP.md) for the full Supabase and gateway setup, including the email confirmation setting and the recovery email template.
+See [`docs/SETUP.md`](docs/SETUP.md) for the full Supabase setup and the optional call relay, including the email confirmation setting and the recovery email template.
 
 ### Demo accounts (test data in the live project)
 
@@ -158,7 +169,7 @@ export ANDROID_HOME=/path/to/android-sdk
 ```
 
 Backend build settings can also be given as Gradle properties or environment variables:
-`VYNK_SUPABASE_URL`, `VYNK_SUPABASE_ANON_KEY`, `VYNK_GATEWAY_URL`, `VYNK_RTC_GATEWAY_URL`.
+`VYNK_SUPABASE_URL`, `VYNK_SUPABASE_ANON_KEY`, and `VYNK_RTC_GATEWAY_URL` (calls only).
 For a production signing key set `VYNK_KEYSTORE_FILE`, `VYNK_KEYSTORE_PASSWORD`, `VYNK_KEY_ALIAS`, `VYNK_KEY_PASSWORD`.
 Without a keystore the release APK is signed with the debug key so that it installs on old phones.
 
@@ -169,15 +180,16 @@ Tested on Android emulators (x86, KVM) with the real Supabase backend:
 | Version | Result |
 | --- | --- |
 | **Android 5.1.1 (API 22)**, 480×800 | Install, launch, login as Alice, session restore after restart, all four tabs, synced chats and groups, open chat with history, send text (✓ sent, synced to the Android 4.4 device), dark/light theme switching and wallpapers, screenshots. |
-| **Android 4.4.2 (API 19)**, 480×800 | Direct connection fails with an SSL handshake error. Root cause found: Android 4.4 offers only CBC cipher suites, Supabase requires AES-GCM. With a local gateway build: login, synced chat list (message from the Android 5.1 device visible), and a **real voice call**: `/rtc/prepare`, `start_call`, callee accepted, screen showed "Connected · 00:05" with Mute / Speaker / End, and RTP packets flowed both ways through the relay (25,518 packets from the emulator were received by the other side). |
-| **Android 2.3.7 (API 10)**, 320×480 | Install, launch, login screen renders, login through the local gateway succeeds, chat list shows synced data. **Known display issue:** the top bar and the bottom tab labels did not draw in this emulator. This is not yet diagnosed; check on a real Gingerbread phone. |
+| **Android 4.4.2 (API 19)**, 480×800 | No gateway. Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, open chat with history, send text (stored in Supabase and visible on the 2.3.7 and 4.1.2 emulators). Earlier, with the local relay build: **real voice call** (`/rtc/prepare`, `start_call`, callee accepted, "Connected · 00:05", RTP packets flowed both ways through the relay). |
+| **Android 4.1.2 (API 16)**, 480×800 | No gateway. Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list with the message sent from 4.4.2. |
+| **Android 2.3.7 (API 10)**, 320×480 | No gateway. Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message sent from Android 4.4.2. **Known display issue:** the top bar and the bottom tab labels did not draw in this emulator. This is not yet diagnosed; check on a real Gingerbread phone. |
 
 Not verified yet (be aware before you rely on it):
 
-- API 8 – 9 (Froyo), 11 – 18, 20 – 21: no emulator run in this session. The APK is built for API 8+ and old-version guards are in the code, but these versions are untested.
+- API 8 – 9 (Froyo), 11 – 15, 17 – 18, 20 – 21: no emulator run in this session. The APK is built for API 8+ and old-version guards are in the code, but these versions are untested.
 - No physical old phone was used. Emulators have no real audio hardware; call audio quality and voice-note recording were not heard, only the signalling and the RTP flow were verified.
 - Media picking, voice-note recording, status publishing, group admin actions, notifications and phone contact sync are implemented and the backend is covered by the smoke test, but they were not clicked through in the emulator UI in this session.
-- A public HTTPS gateway was not deployed here. The gateway was tested locally; its self-test passes (26 checks).
+- A public call relay was not deployed here. The relay's self-test passes (26 checks); the call path was tested on 4.4.2 against a local relay before the in-app TLS client replaced the TLS proxy.
 - Video calls: remote video is not transmitted (see Calling).
 
 More detail: [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
@@ -193,14 +205,14 @@ app/src/main/java/com/vynk/app/
   groups/        group creation, members, group info
   media/         image/video viewers, voice player, file actions, GIF view
   messaging/     chats, chat screen, outbox, sync manager, typing
-  networking/    HTTPS client, TLS 1.2 helper, Supabase config, API exceptions
+  networking/    HTTPS client, in-app TLS 1.2 client for Android 2.2 – 4.4 (tls/), Supabase config, API exceptions
   notifications/ sync service, alarms, boot receiver, notification manager
   profiles/      profile and profile editing
   settings/      appearance, notifications, privacy, blocked, storage, about
   status/        status list, viewer, composer, audience picker
   ui/            theme palette, base activities, shell, widgets
   util/          JSON, prefs, time, tasks, errors
-gateway/         Node.js HTTPS compatibility proxy + RTP relay
+gateway/         Optional Node.js call relay (UDP RTP); no longer proxies app traffic
 supabase/        SQL migrations (schema, RLS, RPC, storage, mutations)
 scripts/         backend smoke test generator
 docs/            assets, screenshots, setup and compatibility notes
