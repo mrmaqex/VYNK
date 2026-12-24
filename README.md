@@ -16,16 +16,13 @@ without Google Play Services, and a dark and a light theme. Everything runs on S
 | [`dist/Vynk-0.1.0.apk`](dist/Vynk-0.1.0.apk) | Release build. Install this one on a phone. |
 | [`dist/Vynk-0.1.0-debug.apk`](dist/Vynk-0.1.0-debug.apk) | Debug build for testing. |
 
-Both files come from the same source. They report `versionName 0.1.0`, `versionCode 6`, `minSdkVersion 8`, `targetSdkVersion 22`.
 
 The files in `dist/` are built from this repository. CI (`.github/workflows/android.yml`) builds the same two APKs and uploads them as the artifact `vynk-0.1.0-apk`.
 
 > **Before you install:** the app talks to Supabase directly on every supported Android version,
 > with no helper server and no hosting. Android 5.0 and newer use the system TLS stack; Android 2.2 – 4.4 use
 > a TLS 1.2 client built into the app (see [Old Android versions and TLS](#old-android-versions-and-tls)).
-> Calling (voice and video) was removed in build 5 (`versionCode 5`), so the app no longer spends sync
-> requests or database storage on calls. Build 6 (`versionCode 6`) fixes voice message playback on
-> Android 2.2 – 2.3 (see [Finding 9](docs/COMPATIBILITY.md#finding-9-voice-messages-fail-on-android-22--23-fixed-in-build-6)).
+
 
 ## Supported Android versions
 
@@ -123,14 +120,6 @@ Android 5.0+ uses the normal system TLS stack. No helper server, gateway or rela
 ./gradlew assembleRelease
 ```
 
-## Backend setup
-
-- Supabase project: `https://byfeumokioaxkithjkao.supabase.co` (project `byfeumokioaxkithjkao`).
-- Migrations: [`supabase/migrations/`](supabase/migrations) create the schema, Row Level Security policies for every table, RPC functions, the private storage buckets (`avatars`, `media`, `statuses`) with their policies, and the mutation RPCs. `20261223000600_vynk_remove_calling.sql` removes the call functions and tables and makes `vynk_sync` smaller; it was applied to the live project in build 6 (call functions and tables are gone).
-- The APK contains only the public anon key. The service-role key is never in the APK or in this repository.
-- `scripts/backend-smoke-test.sh` tests auth, RLS, RPCs and storage against a live project (107 checks).
-
-See [`docs/SETUP.md`](docs/SETUP.md) for the full Supabase setup, including the email confirmation setting and the recovery email template.
 
 ### Demo accounts (test data in the live project)
 
@@ -140,7 +129,7 @@ See [`docs/SETUP.md`](docs/SETUP.md) for the full Supabase setup, including the 
 | Bob | `bob.vynk@vynkapp.dev` | `VynkTest#2026` |
 | Carol | `carol.vynk@vynkapp.dev` | `VynkTest#2026` |
 
-These are throw-away test users. Do not use real data on them.
+These are throw-away test users. Do not use real data on them!!!
 
 ## Build from source
 
