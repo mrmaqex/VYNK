@@ -7,18 +7,19 @@ namespace Vynk.Windows.Models
     /// <summary>User profile shown in chats, contacts, search results and profile pages.</summary>
     public sealed class Profile
     {
-        public string Id;
-        public string Username;
-        public string DisplayName;
-        public string Bio;
-        public string AvatarUrl;
-        public bool? IsOnline;
-        public DateTimeOffset LastSeenAt = DateTimeOffset.MinValue;
-        public DateTimeOffset CreatedAt = DateTimeOffset.MinValue;
-        public bool IsSelf;
-        public bool IsContact;
-        public bool IsFavorite;
-        public bool CanMessage = true;
+        // Properties, not fields: classic {Binding} in .NET Native only reads public properties.
+        public string Id { get; set; }
+        public string Username { get; set; }
+        public string DisplayName { get; set; }
+        public string Bio { get; set; }
+        public string AvatarUrl { get; set; }
+        public bool? IsOnline { get; set; }
+        public DateTimeOffset LastSeenAt { get; set; } = DateTimeOffset.MinValue;
+        public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.MinValue;
+        public bool IsSelf { get; set; }
+        public bool IsContact { get; set; }
+        public bool IsFavorite { get; set; }
+        public bool CanMessage { get; set; } = true;
 
         public string Name
         {

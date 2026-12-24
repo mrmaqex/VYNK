@@ -17,7 +17,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Button Grid.Column="0" Style="{StaticResource CircleButtonStyle}" Click="Back_Click" ToolTipService.ToolTip="Back">
-                <FontIcon Glyph="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
+                <FontIcon Glyph="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
             </Button>
             <TextBlock Grid.Column="1" Text="find people" FontSize="24" FontWeight="Light" Foreground="{ThemeResource VynkForegroundBrush}"
                        VerticalAlignment="Center" Margin="10,0,0,0" />
@@ -53,7 +53,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <controls:AvatarControl Grid.Column="0" DisplayName="{Binding Name}" AvatarPath="{Binding AvatarPath}" Size="48" Margin="0,0,12,0" />
+                        <controls:AvatarControl Grid.Column="0" DisplayName="{Binding Name}" AvatarPath="{Binding AvatarUrl}" Size="48" Margin="0,0,12,0" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}"
                                        TextTrimming="CharacterEllipsis" MaxLines="1" />

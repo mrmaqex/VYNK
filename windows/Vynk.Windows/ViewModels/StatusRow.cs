@@ -5,14 +5,15 @@ namespace Vynk.Windows.ViewModels
     /// <summary>One row in the status list: a user and their unexpired updates.</summary>
     public sealed class StatusRow
     {
-        public string UserId;
-        public string Name;
-        public string AvatarPath;
-        public string Preview;
-        public string TimeText;
-        public int Count;
-        public int UnseenCount;
-        public bool Own;
+        // Properties, not fields: classic {Binding} in .NET Native only reads public properties.
+        public string UserId { get; set; }
+        public string Name { get; set; }
+        public string AvatarPath { get; set; }
+        public string Preview { get; set; }
+        public string TimeText { get; set; }
+        public int Count { get; set; }
+        public int UnseenCount { get; set; }
+        public bool Own { get; set; }
 
         public string Title
         {

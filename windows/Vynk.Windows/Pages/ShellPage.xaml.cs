@@ -67,21 +67,21 @@ namespace Vynk.Windows.Pages
             if (index == 0)
             {
                 AppBarButtons.Children.Add(MakeCircleButton("\uE710", "New chat", (s, e) => Nav.Go(typeof(NewChatPage))));
-                AppBarButtons.Children.Add(MakeCircleButton("\uE72C", "Sync now", (s, e) => SyncService.RequestSync()));
+                AppBarButtons.Children.Add(MakeCircleButton("\uE895", "Sync now", (s, e) => SyncService.RequestSync()));
             }
             else if (index == 1)
             {
                 AppBarButtons.Children.Add(MakeCircleButton("\uE721", "Find people", (s, e) => Nav.Go(typeof(NewChatPage))));
-                AppBarButtons.Children.Add(MakeCircleButton("\uE72C", "Sync now", (s, e) => SyncService.RequestSync()));
+                AppBarButtons.Children.Add(MakeCircleButton("\uE895", "Sync now", (s, e) => SyncService.RequestSync()));
             }
             else if (index == 2)
             {
                 AppBarButtons.Children.Add(MakeCircleButton("\uE710", "Add status", (s, e) => Nav.Go(typeof(StatusComposerPage))));
-                AppBarButtons.Children.Add(MakeCircleButton("\uE72C", "Refresh status", (s, e) => { var ignore = StatusView.RefreshAsync(); }));
+                AppBarButtons.Children.Add(MakeCircleButton("\uE895", "Refresh status", (s, e) => { var ignore = StatusView.RefreshAsync(); }));
             }
             else
             {
-                AppBarButtons.Children.Add(MakeCircleButton("\uE72C", "Sync now", (s, e) => SyncService.RequestSync()));
+                AppBarButtons.Children.Add(MakeCircleButton("\uE895", "Sync now", (s, e) => SyncService.RequestSync()));
             }
         }
     }

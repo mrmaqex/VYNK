@@ -18,7 +18,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Button Grid.Column="0" Style="{StaticResource CircleButtonStyle}" Click="Back_Click" ToolTipService.ToolTip="Back">
-                <FontIcon Glyph="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
+                <FontIcon Glyph="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
             </Button>
             <Button x:Name="HeaderButton" Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="4" Margin="4,0,0,0"
                     HorizontalAlignment="Left" HorizontalContentAlignment="Left" Click="Header_Click">

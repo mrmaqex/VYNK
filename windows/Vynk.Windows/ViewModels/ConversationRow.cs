@@ -9,18 +9,19 @@ namespace Vynk.Windows.ViewModels
     /// <summary>One row in the chats list, built from a Conversation and the local profile cache.</summary>
     public sealed class ConversationRow
     {
-        public Conversation Conv;
-        public string Id;
-        public string Title;
-        public string Preview;
-        public string Meta;
-        public int Unread;
-        public bool ShowUnread;
-        public bool ShowPin;
-        public bool ShowOnline;
-        public string AvatarPath;
-        public string PeerId;
-        public bool IsGroup;
+        // Properties, not fields: classic {Binding} in .NET Native only reads public properties.
+        public Conversation Conv { get; set; }
+        public string Id { get; set; }
+        public string Title { get; set; }
+        public string Preview { get; set; }
+        public string Meta { get; set; }
+        public int Unread { get; set; }
+        public bool ShowUnread { get; set; }
+        public bool ShowPin { get; set; }
+        public bool ShowOnline { get; set; }
+        public string AvatarPath { get; set; }
+        public string PeerId { get; set; }
+        public bool IsGroup { get; set; }
 
         public static ConversationRow From(Conversation c, Profile own, Func<string, Profile> getProfile)
         {
@@ -114,8 +115,15 @@ namespace Vynk.Windows.ViewModels
         public byte[] PendingBytes;
         public int PendingDurationMs;
 
-        // View state
-        public object ImageSource;
+        // View state. ImageSource is a property so {Binding} can read it.
+        private global::Windows.UI.Xaml.Media.ImageSource _imageSource;
+
+        public global::Windows.UI.Xaml.Media.ImageSource ImageSource
+        {
+            get { return _imageSource; }
+            set { _imageSource = value; }
+        }
+
         public bool ImageLoading;
         public bool ImageFailed;
         public bool VoicePlaying;
@@ -134,6 +142,7 @@ namespace Vynk.Windows.ViewModels
         {
             Notify("Text");
             Notify("TextVisibility");
+            Notify("ImageSource");
             Notify("ImageVisibility");
             Notify("ImagePlaceholderText");
             Notify("ImagePlaceholderVisibility");
@@ -244,7 +253,7 @@ namespace Vynk.Windows.ViewModels
 
         public void SetImage(object source)
         {
-            ImageSource = source;
+            _imageSource = source as global::Windows.UI.Xaml.Media.ImageSource;
             ImageLoading = false;
             ImageFailed = false;
             Notify("ImageSource");

@@ -21,7 +21,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <controls:AvatarControl Grid.Column="0" DisplayName="{Binding Name}" AvatarPath="{Binding AvatarPath}" Size="46" Margin="0,0,12,0" />
+                        <controls:AvatarControl Grid.Column="0" DisplayName="{Binding Name}" AvatarPath="{Binding AvatarUrl}" Size="46" Margin="0,0,12,0" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}"
                                        TextTrimming="CharacterEllipsis" MaxLines="1" />
