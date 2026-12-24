@@ -12,13 +12,39 @@ project and accounts as the Android app.
 | `dist/Vynk.Windows.cer` | The signing certificate. The phone must trust it before it installs the app. |
 | `dist/windows-dependencies/ARM/` (also `x86/`, `x64/`) | Framework packages the bundle depends on: .NET Native Framework 1.7, .NET Native Runtime 1.7 and VCLibs 14.00. Install these first only if the phone reports a missing dependency. |
 
-SHA-256 of `dist/Vynk-0.1.0-windows.appxbundle`: `f07e2dbf88dfc03591e38aa5b73254ad5cef78f5e7d32f3135d9445c272e8cf3`
-(2,084,514 bytes). This is the fourth bundle, built on 2026-12-24 from commit `19473c9` (CI run
-51567885746). It fixes the UI bugs seen on the phone with the third bundle: chat, contact and status
-list rows now show names, previews, times and avatars (bound fields became properties); photo
-messages load (the photo `ImageSource` is a property too); back buttons point left; the sync button
-uses the Sync glyph; the pivot header font is smaller so "settings" fits.
-Earlier bundles: `6a110c8f29e41bc487966e4742c168d92013ad939caadaa0ab5934b5a9ddb3db` (2,075,662 bytes, the
+SHA-256 of `dist/Vynk-0.1.0-windows.appxbundle`: `a32975264ff8fb7e5fe67b0aa49b87368efc7b65e4a5f797d44dbcf5a0edcbc5`
+(2,164,819 bytes). This is the fifth bundle, built on 2026-12-24 from commit `bc3cdd1` (CI run
+51574808604). It fixes the bugs seen on the phone with the fourth bundle:
+
+- **Sent messages stay on the right side.** A new message used to sit on the incoming side (grey,
+  left) until the app restarted; the bubble only learned that it was yours when it was loaded
+  again from the server. Now the bubble belongs to you from the first moment and keeps that when
+  the server copy comes back.
+- **Even bubble spacing.** Incoming bubbles had an empty sender-name line above them. That line
+  made every incoming bubble taller and made the list clip the top message when it was scrolled to
+  the end. It is hidden unless there is a name to show (group chats).
+- **Photos keep their own shape** (no crop into a fixed 220 × 180 box), show at once while they
+  upload, and say "Sending photo..." or "Photo not sent" when there is no preview. Larger decoded
+  photos and status images are no longer kept in memory, to save RAM on the phone.
+- **The chats list and contacts list update in place** every sync (no rebuild, no flicker, no
+  scroll jump, no avatar reload). A pinned chat shows a pin icon.
+- **Scrolling:** loading older messages no longer jumps back to the end, and new incoming messages
+  scroll into view only when you are near the bottom. Tapping the message box scrolls to the newest
+  message.
+- **Online and last seen** for other people now refresh every 10 seconds; before, a profile was
+  fetched once and its presence stayed frozen for the whole session.
+- **Receipts and typing:** the unread count clears even if the first read receipt failed; typing
+  stops a few seconds after you stop typing instead of waiting for the server timeout.
+- **Voice notes:** a timer shows the length while recording, recording stops and sends at one
+  minute, and double taps while starting are ignored. **Status:** the list refreshes after posting,
+  viewing or deleting a status. **Header:** long names are trimmed instead of clipped. **Retry:**
+  media retries work when the file is already on the server, failed messages no longer keep
+  "Sending..." under the bubble, and tapping anywhere on the time row retries a failed message.
+
+Earlier bundles: `f07e2dbf88dfc03591e38aa5b73254ad5cef78f5e7d32f3135d9445c272e8cf3` (2,084,514 bytes,
+the fourth bundle: tried on the phone; fixed list rows, avatars, photos, the back arrow, the sync
+glyph and the pivot header, but a sent message still sat on the incoming side until a restart),
+`6a110c8f29e41bc487966e4742c168d92013ad939caadaa0ab5934b5a9ddb3db` (2,075,662 bytes, the
 first bundle that worked on the phone), `d3542a7bbf48128043a61536467a72679079ee857998f8319bc9f58879dea4fe` (2,066,231 bytes),
 `fd5ce6e3a6d395eabd9075327eec357473a570b5fb173ba3368d426d37216b90` (2,041,065 bytes).
 
@@ -210,37 +236,54 @@ Notes about the build:
 
 Verified in this session:
 
-- **On the phone (user reports and two photos):** the third bundle (commit `dada994`) starts on the
+- **On the phone (user reports and photos):** the third bundle (commit `dada994`) starts on the
   Lumia 930, signs in, opens a chat with a contact, sends text and voice messages, and receives
-  text, voice and photo messages. The same photos showed the UI bugs that the fourth bundle fixes.
-- **UI fixes in the fourth bundle (from the photos):** chat, contact and status list rows were
-  empty (avatar "?", no title, preview or time) because `ConversationRow`, `StatusRow` and
-  `Profile` bound *fields*; classic `{Binding}` in .NET Native reads public properties only, so
-  those members are now auto-properties. Contact and search avatars bound a wrong path
-  (`AvatarPath` instead of `AvatarUrl`). Photo bubbles stayed an empty box because
-  `MessageVM.ImageSource` was a field too; it is now an `ImageSource` property. Back buttons used
-  `E76C` (ChevronRight, points right) instead of `E76B` (ChevronLeft); the sync button used `E72C`
-  (Refresh, looks like a power symbol) instead of `E895` (Sync); the pivot header at 27 px cut off
-  "settings" and is now 20 px.
-- **Build (GitHub Actions, `windows-2022`, run 51567885746, commit `19473c9`):** the C# and XAML
+  text, voice and photo messages. After the fourth bundle the user sent two photos of the chat
+  page: the back arrow points left, the photo message shows the photo, voice and text bubbles show
+  on both sides, and the header shows the contact. The same photos show the bugs that the fifth
+  bundle fixes: the sent message "Hi" is grey on the incoming side in one photo and cyan on the
+  right in the other (after a restart), and the first message is cut at the top of the list.
+- **Cause of the wrong-side bubble (code):** `MessageVM._isSelf` was only set when a message came
+  from the server (`FromServer`). A bubble created by `SendTextAsync`, `Photo_Click` or
+  `StopRecordingAndSendAsync` started with `_isSelf = false`, and `ApplyServer` did not change it,
+  so the sent message stayed on the left with no tick until the app was restarted and the message
+  was loaded again from the server with `m.SenderId == _myId`. Now `SetSelf` sets it at creation,
+  `ApplyServer(m, _myId)` sets it from the server row, and all bubble bindings are refreshed.
+- **Cause of the clipped top message (code):** `SenderVisibility` was visible for every incoming
+  message, even in a direct chat where the sender name is empty. The empty 12 px text line added
+  about 16 px above each incoming bubble. It is now collapsed when there is no name.
+- **Other fixes in the fifth bundle (code):** chats list uses an `ObservableCollection` with
+  in-place row updates (`ConversationRow : INotifyPropertyChanged`); contacts list skips identical
+  data; `MergeServerMessages` scrolls only when near the bottom and not while loading older
+  messages; `SyncService.RefreshProfilesAsync` re-fetches profiles older than 10 seconds;
+  `AckIfNeeded` also checks the unread count; `MarkFailed` notifies the time and photo placeholder;
+  `UploadMediaAsync` sends `x-upsert` and accepts 409; photo bubbles bind `ImageWidth` /
+  `ImageHeight` from the decoded photo; a local preview is set before the upload; the status list
+  refreshes from `ShellPage.OnNavigatedTo` and repeats a refresh requested while busy.
+- **Build (GitHub Actions, `windows-2022`, run 51574808604, commit `bc3cdd1`):** the C# and XAML
   compiled, the .NET Native compiler **1.7.6** produced `ilc` output for **ARM, x64 and x86**, and
-  MSBuild created the bundle `Vynk.Windows_0.1.0.0_x86_x64_ARM.appxbundle` (2,084,514 bytes,
-  SHA-256 `f07e2dbf…8cf3`), signed with the `CN=VYNK` certificate. The artifact `vynk-windows-appx`
+  MSBuild created the bundle `Vynk.Windows_0.1.0.0_x86_x64_ARM.appxbundle` (2,164,819 bytes,
+  SHA-256 `a3297526…cbc5`), signed with the `CN=VYNK` certificate. The artifact `vynk-windows-appx`
   was downloaded: the bundle holds the ARM, x64 and x86 packages plus the scale-100/400 resource
-  packages; the ARM `Vynk.Windows.dll` is 1,352,192 bytes and contains the `ImageSource`,
-  `ConversationRow`, `StatusRow` and `AvatarUrl` metadata. `dist/Vynk-0.1.0-windows.appxbundle` is
-  that bundle.
-- **Android CI (run 51567885835, same commit):** success; the Android app was not changed.
+  packages; the ARM `Vynk.Windows.dll` is 1,401,856 bytes and contains the names `SetSelf`,
+  `ApplyServer`, `RefreshProfilesAsync`, `ProfileFetchedAt`, `IsNearBottom`, `UpdateFrom`,
+  `NewLocalMessage`, `TouchTyping` and `ImageWidth`, and the texts "Sending photo...", "Photo not
+  sent", "tap stop to send" and "Unsupported message". `dist/Vynk-0.1.0-windows.appxbundle` is that
+  bundle.
+- **Android CI (run 51574808677, same commit):** success; the Android app was not changed.
 - **Static checks:** all XAML, the project file and the manifest are well formed XML; the Windows
   CI compiles the XAML and C# and fails on any error.
 
 Not verified:
 
-- **No Windows 10 Mobile device or emulator was available here.** The fourth bundle was not run on
-  the Lumia 930 here. That the binding, glyph, header and photo fixes show correctly on the phone
-  is therefore not yet seen; it follows from the code and the CI build.
+- **No Windows 10 Mobile device or emulator was available here.** The fifth bundle was not run on
+  the Lumia 930 here. That the sent-message side, bubble spacing, photo shape, list updates,
+  presence refresh and the status/voice changes behave correctly on the phone is therefore not yet
+  seen; it follows from the code and the CI build.
+- The fourth bundle's photo list row, contact rows, status rows, sync glyph and pivot header were
+  not shown in the latest photos; only the chat page was seen.
 - The exact look on a phone (theme colours, accent, round buttons, tiles) was seen only in the
-  user's photos of the third bundle.
+  user's photos.
 - Supabase was not called from the Windows app in this session. The requests follow the same
   endpoints and RPCs as the Android app (verified against the migrations and the Android code), but
   the round trips themselves were not run here.
