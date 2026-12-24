@@ -1,0 +1,65 @@
+<UserControl
+    x:Class="Vynk.Windows.Views.StatusView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Vynk.Windows.Controls">
+    <Grid Background="{ThemeResource VynkBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="12,10,12,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <controls:AvatarControl x:Name="MyAvatar" Grid.Column="0" Size="46" Margin="0,0,12,0" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock x:Name="MyName" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                <TextBlock Text="Share a status with your contacts for 24 hours." FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Grid.Column="2" Style="{StaticResource AccentButtonStyle}" Click="Add_Click" VerticalAlignment="Center" Padding="14,8" Margin="8,0,0,0">
+                <TextBlock Text="add status" FontSize="13" />
+            </Button>
+        </Grid>
+        <ListView x:Name="List" Grid.Row="1" IsItemClickEnabled="True" ItemClick="List_ItemClick" SelectionMode="None"
+                  Margin="0,4,0,0" ShowsScrollingPlaceholders="False">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="12,8" />
+                    <Setter Property="MinHeight" Value="48" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0" Margin="0,0,12,0">
+                            <controls:AvatarControl DisplayName="{Binding Name}" AvatarPath="{Binding AvatarPath}" Size="54" />
+                            <Border Width="18" Height="18" CornerRadius="9" Background="{ThemeResource AccentBrush}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="{Binding UnseenDotVisibility}">
+                                <TextBlock Text="{Binding UnseenCount}" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource AccentContrastBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}"
+                                       TextTrimming="CharacterEllipsis" MaxLines="1" />
+                            <TextBlock Text="{Binding Preview}" FontSize="13" Foreground="{ThemeResource VynkSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis" MaxLines="1" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding TimeText}" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" VerticalAlignment="Center" />
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+        <TextBlock x:Name="EmptyText" Grid.Row="1" Text="No status updates yet." FontSize="14" Foreground="{ThemeResource VynkSecondaryBrush}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+    </Grid>
+</UserControl>

@@ -1,0 +1,77 @@
+<common:VynkPage
+    x:Class="Vynk.Windows.Pages.NewChatPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="using:Vynk.Windows.Common"
+    xmlns:controls="using:Vynk.Windows.Controls">
+    <Grid Background="{ThemeResource VynkBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="8,8,12,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Style="{StaticResource CircleButtonStyle}" Click="Back_Click" ToolTipService.ToolTip="Back">
+                <FontIcon Glyph="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
+            </Button>
+            <TextBlock Grid.Column="1" Text="find people" FontSize="24" FontWeight="Light" Foreground="{ThemeResource VynkForegroundBrush}"
+                       VerticalAlignment="Center" Margin="10,0,0,0" />
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="12,10,12,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="QueryBox" Grid.Column="0" PlaceholderText="Name or @username" InputScope="Search"
+                     IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" KeyDown="Query_KeyDown" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Style="{StaticResource CircleButtonStyle}" Click="Search_Click" Margin="10,0,0,0" ToolTipService.ToolTip="Search">
+                <FontIcon Glyph="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{ThemeResource VynkForegroundBrush}" />
+            </Button>
+        </Grid>
+
+        <ProgressBar x:Name="Busy" Grid.Row="2" IsIndeterminate="True" Visibility="Collapsed" Margin="12,4,12,0" />
+
+        <ListView x:Name="Results" Grid.Row="3" SelectionMode="None" Margin="0,4,0,0" ShowsScrollingPlaceholders="False">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="12,8" />
+                    <Setter Property="MinHeight" Value="48" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <controls:AvatarControl Grid.Column="0" DisplayName="{Binding Name}" AvatarPath="{Binding AvatarPath}" Size="48" Margin="0,0,12,0" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}"
+                                       TextTrimming="CharacterEllipsis" MaxLines="1" />
+                            <TextBlock Text="{Binding Handle}" FontSize="13" Foreground="{ThemeResource VynkSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="chat" Click="Chat_Click" Padding="12,6" FontSize="13" Margin="0,0,6,0" />
+                            <Button Content="profile" Click="Profile_Click" Padding="10,6" FontSize="13" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <TextBlock x:Name="StatusText" Grid.Row="3" Text="Type a name or username to find people." FontSize="14"
+                   Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center"
+                   HorizontalAlignment="Center" VerticalAlignment="Top" Margin="24,28,24,0" />
+    </Grid>
+</common:VynkPage>

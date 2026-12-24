@@ -1,0 +1,51 @@
+<UserControl
+    x:Class="Vynk.Windows.Views.ChatsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Vynk.Windows.Controls">
+    <Grid Background="{ThemeResource VynkBackgroundBrush}">
+        <ListView x:Name="List" IsItemClickEnabled="True" ItemClick="List_ItemClick" SelectionMode="None"
+                  Margin="0,4,0,0" ShowsScrollingPlaceholders="False">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="12,8" />
+                    <Setter Property="MinHeight" Value="48" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <controls:AvatarControl Grid.Column="0" DisplayName="{Binding Title}" AvatarPath="{Binding AvatarPath}"
+                                                ShowOnline="True" IsOnline="{Binding ShowOnline}" Size="52" Margin="0,0,12,0" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource VynkForegroundBrush}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                            <TextBlock Text="{Binding Preview}" FontSize="13" Foreground="{ThemeResource VynkSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis" MaxLines="1" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0,0,0">
+                            <TextBlock Text="{Binding Meta}" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" HorizontalAlignment="Right" />
+                            <Border Background="{ThemeResource AccentBrush}" CornerRadius="10" MinWidth="20" Height="20" Padding="6,0"
+                                    Margin="0,4,0,0" HorizontalAlignment="Right"
+                                    Visibility="{Binding ShowUnread, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding Unread}" Foreground="{ThemeResource AccentContrastBrush}" FontSize="11"
+                                           FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+        <StackPanel x:Name="EmptyPanel" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed" Margin="24">
+            <TextBlock Text="no chats yet" FontSize="26" FontWeight="Light" Foreground="{ThemeResource VynkForegroundBrush}" HorizontalAlignment="Center" />
+            <TextBlock Text="Tap the + button to find people and start a chat." FontSize="14" Foreground="{ThemeResource VynkSecondaryBrush}"
+                       TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" />
+        </StackPanel>
+    </Grid>
+</UserControl>

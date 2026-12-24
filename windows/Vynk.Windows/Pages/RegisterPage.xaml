@@ -1,0 +1,52 @@
+<common:VynkPage
+    x:Class="Vynk.Windows.Pages.RegisterPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="using:Vynk.Windows.Common">
+    <Grid Background="{ThemeResource VynkBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="8,8,12,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Style="{StaticResource CircleButtonStyle}" Click="Back_Click" ToolTipService.ToolTip="Back">
+                <FontIcon Glyph="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
+            </Button>
+            <TextBlock Grid.Column="1" Text="create account" FontSize="24" FontWeight="Light" Foreground="{ThemeResource VynkForegroundBrush}"
+                       VerticalAlignment="Center" Margin="10,0,0,0" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24,14,24,28" MaxWidth="420" HorizontalAlignment="Stretch">
+                <TextBlock Text="display name" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,0,0,4" />
+                <TextBox x:Name="NameBox" PlaceholderText="Your name" MaxLength="50" Margin="0,0,0,14" />
+
+                <TextBlock Text="username" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,0,0,4" />
+                <TextBox x:Name="UsernameBox" PlaceholderText="lowercase letters, numbers, _" MaxLength="20"
+                         IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" Margin="0,0,0,4" TextChanged="Username_TextChanged" />
+                <TextBlock Text="3-20 characters. People find you with this name." FontSize="11" Foreground="{ThemeResource VynkSubtleBrush}" Margin="2,0,0,14" />
+
+                <TextBlock Text="email" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,0,0,4" />
+                <TextBox x:Name="EmailBox" PlaceholderText="you@example.com" InputScope="EmailSmtpAddress"
+                         IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" Margin="0,0,0,14" />
+
+                <TextBlock Text="password" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,0,0,4" />
+                <PasswordBox x:Name="PasswordBox" PlaceholderText="At least 6 characters" Margin="0,0,0,10" />
+
+                <TextBlock x:Name="ErrorText" Foreground="{ThemeResource VynkErrorBrush}" FontSize="13" TextWrapping="Wrap"
+                           Visibility="Collapsed" Margin="2,0,0,10" />
+
+                <Button x:Name="CreateButton" Style="{StaticResource AccentButtonStyle}" Click="Create_Click" Margin="0,4,0,0">
+                    <TextBlock Text="create account" FontSize="16" />
+                </Button>
+                <ProgressBar x:Name="Busy" IsIndeterminate="True" Visibility="Collapsed" Margin="0,12,0,0" />
+                <TextBlock Text="If email confirmation is on for the server, you will confirm your email before the first sign in."
+                           FontSize="11" Foreground="{ThemeResource VynkSubtleBrush}" TextWrapping="Wrap" Margin="2,14,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</common:VynkPage>

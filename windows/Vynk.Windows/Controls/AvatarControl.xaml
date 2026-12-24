@@ -1,0 +1,14 @@
+<UserControl
+    x:Class="Vynk.Windows.Controls.AvatarControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="RootGrid" Width="44" Height="44">
+        <Ellipse x:Name="BgEllipse" />
+        <TextBlock x:Name="InitialText" Foreground="White" FontWeight="SemiBold"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <Ellipse x:Name="ImageEllipse" Visibility="Collapsed" />
+        <Ellipse x:Name="OnlineDot" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                 Visibility="Collapsed" Stroke="{ThemeResource VynkBackgroundBrush}" StrokeThickness="2"
+                 Fill="{ThemeResource VynkOnlineBrush}" />
+    </Grid>
+</UserControl>

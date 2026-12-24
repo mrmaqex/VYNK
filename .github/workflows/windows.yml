@@ -38,7 +38,7 @@ jobs:
             /p:Platform=x86 `
             /p:VisualStudioVersion=17.0 `
             /p:AppxBundle=Always `
-            '/p:AppxBundlePlatforms="x86|x64|ARM"' `
+            '/p:AppxBundlePlatforms=x86|x64|ARM' `
             /p:UapAppxPackageBuildMode=SideloadOnly `
             "/p:AppxPackageDir=$out\" `
             /p:AppxPackageSigningEnabled=true `

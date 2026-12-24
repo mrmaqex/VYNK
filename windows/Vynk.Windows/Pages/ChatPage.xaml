@@ -1,0 +1,152 @@
+<common:VynkPage
+    x:Class="Vynk.Windows.Pages.ChatPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="using:Vynk.Windows.Common"
+    xmlns:controls="using:Vynk.Windows.Controls">
+    <Grid Background="{ThemeResource VynkBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="6,6,10,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Style="{StaticResource CircleButtonStyle}" Click="Back_Click" ToolTipService.ToolTip="Back">
+                <FontIcon Glyph="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
+            </Button>
+            <Button x:Name="HeaderButton" Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="4" Margin="4,0,0,0"
+                    HorizontalAlignment="Left" HorizontalContentAlignment="Left" Click="Header_Click">
+                <StackPanel Orientation="Horizontal">
+                    <controls:AvatarControl x:Name="HeaderAvatar" Size="36" Margin="0,0,10,0" ShowOnline="True" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="TitleText" Text="Chat" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}"
+                                   MaxLines="1" TextTrimming="CharacterEllipsis" MaxWidth="220" />
+                        <TextBlock x:Name="PresenceText" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" MaxLines="1"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- Messages -->
+        <Grid Grid.Row="1">
+            <ListView x:Name="MessagesList" SelectionMode="None" IsItemClickEnabled="False" ShowsScrollingPlaceholders="False" Padding="0,2,0,2">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="MinHeight" Value="0" />
+                        <Setter Property="Margin" Value="0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.Header>
+                    <Button x:Name="OlderButton" Content="load older messages" Click="Older_Click" HorizontalAlignment="Center"
+                            Margin="0,4,0,6" Padding="12,6" FontSize="12" Visibility="Collapsed" />
+                </ListView.Header>
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="6,3" HorizontalAlignment="{Binding BubbleAlign}">
+                            <TextBlock Text="{Binding SenderName}" Visibility="{Binding SenderVisibility}" FontSize="12"
+                                       Foreground="{ThemeResource VynkSecondaryBrush}" Margin="6,0,0,2" />
+                            <TextBlock Text="{Binding Text}" Visibility="{Binding SystemVisibility}" FontSize="12"
+                                       Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center" Margin="20,6" />
+                            <StackPanel Visibility="{Binding BubbleVisibility}" HorizontalAlignment="{Binding BubbleAlign}">
+                                <Border Background="{Binding BubbleBrush}" CornerRadius="{Binding BubbleCorner}" MaxWidth="290" Tag="{Binding}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Text}" Visibility="{Binding TextVisibility}" Foreground="{Binding BubbleTextBrush}"
+                                                   FontSize="15" TextWrapping="Wrap" Margin="10,7,10,5" />
+                                        <Grid Visibility="{Binding ImageVisibility}" Width="220" Height="180" Margin="4,4,4,0"
+                                              Background="{ThemeResource VynkPanelBrush}" Tapped="Image_Tapped" Tag="{Binding}">
+                                            <Image Source="{Binding ImageSource}" Stretch="UniformToFill" />
+                                            <TextBlock Text="{Binding ImagePlaceholderText}" Visibility="{Binding ImagePlaceholderVisibility}"
+                                                       Foreground="{ThemeResource VynkSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Margin="10" />
+                                        </Grid>
+                                        <Button Visibility="{Binding VoiceVisibility}" Background="Transparent" BorderThickness="0" Padding="8,6"
+                                                HorizontalAlignment="Left" MinWidth="0" Click="Voice_Click" Tag="{Binding}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <FontIcon Glyph="{Binding VoiceGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                                          Foreground="{Binding VoiceForeground}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding VoiceText}" Foreground="{Binding VoiceForeground}" VerticalAlignment="Center" FontSize="13" />
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock Text="{Binding Caption}" Visibility="{Binding CaptionVisibility}" Foreground="{Binding CaptionBrush}"
+                                                   FontSize="13" TextWrapping="Wrap" Margin="10,2,10,6" />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="{Binding BubbleAlign}" Margin="4,2,4,0">
+                                    <TextBlock Text="{Binding ErrorText}" Visibility="{Binding ErrorVisibility}" Foreground="{ThemeResource VynkErrorBrush}"
+                                               FontSize="11" Margin="0,0,6,0" Tapped="Retry_Tapped" Tag="{Binding}" />
+                                    <TextBlock Text="{Binding MetaText}" Foreground="{ThemeResource VynkSecondaryBrush}" FontSize="11" />
+                                    <TextBlock Text="{Binding TickText}" Visibility="{Binding TickVisibility}" Foreground="{ThemeResource VynkSecondaryBrush}"
+                                               FontSize="11" Margin="4,0,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+            <ProgressBar x:Name="TopBusy" IsIndeterminate="True" Visibility="Collapsed" VerticalAlignment="Top" Margin="0,2,0,0" />
+        </Grid>
+
+        <!-- Typing indicator / recording hint -->
+        <Grid Grid.Row="2" Margin="14,2,14,4" MinHeight="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TypingText" Grid.Column="0" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Visibility="Collapsed" />
+            <TextBlock x:Name="RecordText" Grid.Column="1" FontSize="12" Foreground="{ThemeResource VynkErrorBrush}" Visibility="Collapsed" />
+        </Grid>
+
+        <!-- Composer -->
+        <Border Grid.Row="3" Background="{ThemeResource VynkBarBrush}" BorderBrush="{ThemeResource VynkDividerBrush}" BorderThickness="0,1,0,0" Padding="8,8,8,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="InputBox" Grid.Column="0" PlaceholderText="message" MaxLength="4000" TextWrapping="Wrap"
+                         AcceptsReturn="False" KeyDown="Input_KeyDown" TextChanged="Input_TextChanged" MaxHeight="96" VerticalAlignment="Center" />
+                <Button x:Name="PhotoButton" Grid.Column="1" Style="{StaticResource CircleButtonStyle}" Click="Photo_Click" Margin="8,0,0,0"
+                        ToolTipService.ToolTip="Send a photo">
+                    <FontIcon Glyph="&#xE722;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{ThemeResource VynkForegroundBrush}" />
+                </Button>
+                <Button x:Name="CancelButton" Grid.Column="1" Style="{StaticResource CircleButtonStyle}" Click="CancelRecord_Click" Margin="8,0,0,0"
+                        Visibility="Collapsed" ToolTipService.ToolTip="Cancel recording">
+                    <FontIcon Glyph="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
+                </Button>
+                <Button x:Name="MicButton" Grid.Column="2" Style="{StaticResource CircleButtonStyle}" Click="Mic_Click" Margin="8,0,0,0"
+                        ToolTipService.ToolTip="Record a voice message">
+                    <FontIcon x:Name="MicIcon" Glyph="&#xE720;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{ThemeResource VynkForegroundBrush}" />
+                </Button>
+                <Button x:Name="SendButton" Grid.Column="2" Style="{StaticResource CircleButtonStyle}" Click="Send_Click" Margin="8,0,0,0"
+                        Visibility="Collapsed" ToolTipService.ToolTip="Send">
+                    <FontIcon Glyph="&#xE724;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{ThemeResource VynkForegroundBrush}" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Hidden audio player for voice notes -->
+        <MediaElement x:Name="VoicePlayer" Grid.Row="0" Height="0" Width="0" AutoPlay="False" AreTransportControlsEnabled="False"
+                      HorizontalAlignment="Left" VerticalAlignment="Top"
+                      MediaEnded="VoicePlayer_MediaEnded" MediaFailed="VoicePlayer_MediaFailed" CurrentStateChanged="VoicePlayer_StateChanged" />
+
+        <!-- Full-screen photo viewer -->
+        <Grid x:Name="ImageOverlay" Grid.RowSpan="4" Background="#F2000000" Visibility="Collapsed" Tapped="Overlay_Tapped" Panel.ZIndex="20">
+            <Image x:Name="OverlayImage" Stretch="Uniform" Margin="0,52,0,16" />
+            <Button Style="{StaticResource CircleButtonStyle}" Click="OverlayClose_Click" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Margin="0,10,10,0" ToolTipService.ToolTip="Close">
+                <FontIcon Glyph="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" />
+            </Button>
+        </Grid>
+    </Grid>
+</common:VynkPage>
