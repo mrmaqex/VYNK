@@ -1,4 +1,4 @@
-name: Release APK assets
+name: Release assets (APK + Windows APPX)
 
 on:
   release:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to attach dist/*.apk to'
+        description: 'Release tag to attach dist/*.apk and the Windows APPX files to'
         required: true
         default: 'v0.1.0'
 
@@ -15,19 +15,21 @@ permissions:
 
 jobs:
   attach:
-    name: Attach APKs to the GitHub release
+    name: Attach APKs and Windows APPX files to the GitHub release
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.release.tag_name || github.event.inputs.tag }}
 
-      - name: Upload dist/*.apk as release assets
+      - name: Upload dist files as release assets
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
         run: |
           set -euo pipefail
-          ls -la dist/*.apk
-          gh release upload "$TAG" dist/*.apk --clobber
+          ls -la dist/*.apk dist/Vynk-0.1.0-windows.appxbundle dist/Vynk.Windows.cer
+          mkdir -p release-out
+          cp dist/*.apk dist/Vynk-0.1.0-windows.appxbundle dist/Vynk.Windows.cer release-out/
+          (cd dist && zip -q -r ../release-out/Vynk-0.1.0-windows-dependencies.zip windows-dependencies)
+          ls -la release-out
+          gh release upload "$TAG" release-out/* --clobber
