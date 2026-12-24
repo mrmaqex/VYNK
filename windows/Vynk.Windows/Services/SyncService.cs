@@ -22,6 +22,7 @@ namespace Vynk.Windows.Services
         private static readonly Dictionary<string, Dictionary<string, ChatMessage>> MessagesByConv = new Dictionary<string, Dictionary<string, ChatMessage>>();
         private static readonly Dictionary<string, ChatMessage> MessagesById = new Dictionary<string, ChatMessage>();
         private static readonly Dictionary<string, Profile> Profiles = new Dictionary<string, Profile>();
+        private static readonly Dictionary<string, DateTimeOffset> ProfileFetchedAt = new Dictionary<string, DateTimeOffset>();
         private static readonly Dictionary<string, bool> Contacts = new Dictionary<string, bool>();
         private static readonly HashSet<string> Blocked = new HashSet<string>();
         private static readonly HashSet<string> Typing = new HashSet<string>();
@@ -69,6 +70,7 @@ namespace Vynk.Windows.Services
                 MessagesByConv.Clear();
                 MessagesById.Clear();
                 Profiles.Clear();
+                ProfileFetchedAt.Clear();
                 Contacts.Clear();
                 Blocked.Clear();
                 Typing.Clear();
@@ -268,7 +270,12 @@ namespace Vynk.Windows.Services
 
                 if (needProfiles.Count > 0)
                 {
-                    try { await EnsureProfilesAsync(needProfiles); }
+                    try
+                    {
+                        await EnsureProfilesAsync(needProfiles);
+                        // Online / last seen change all the time; refresh profiles every few seconds.
+                        await RefreshProfilesAsync(needProfiles, 10);
+                    }
                     catch { }
                 }
 
@@ -433,6 +440,7 @@ namespace Vynk.Windows.Services
 
         public static async Task EnsureProfilesAsync(IEnumerable<string> ids)
         {
+            if (ids == null) return;
             List<string> missing = new List<string>();
             lock (Gate)
             {
@@ -443,13 +451,46 @@ namespace Vynk.Windows.Services
                 }
             }
             if (missing.Count == 0) return;
-            JsonArray arr = await VynkService.GetProfilesAsync(missing);
+            await FetchProfilesAsync(missing);
+        }
+
+        /// <summary>Re-fetches profiles that are older than maxAgeSeconds, so presence stays current.</summary>
+        public static async Task RefreshProfilesAsync(IEnumerable<string> ids, int maxAgeSeconds)
+        {
+            if (ids == null) return;
+            List<string> stale = new List<string>();
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            lock (Gate)
+            {
+                string ownId = _ownProfile != null ? _ownProfile.Id : null;
+                foreach (string id in ids)
+                {
+                    if (string.IsNullOrEmpty(id) || id == ownId || stale.Contains(id)) continue;
+                    DateTimeOffset at;
+                    if (Profiles.ContainsKey(id) && ProfileFetchedAt.TryGetValue(id, out at) &&
+                        (now - at).TotalSeconds < maxAgeSeconds) continue;
+                    stale.Add(id);
+                }
+            }
+            if (stale.Count == 0) return;
+            await FetchProfilesAsync(stale);
+        }
+
+        private static async Task FetchProfilesAsync(List<string> ids)
+        {
+            if (ids == null || ids.Count == 0) return;
+            JsonArray arr = await VynkService.GetProfilesAsync(ids);
             if (arr == null) return;
             foreach (IJsonValue v in arr)
             {
                 if (v == null || v.ValueType != JsonValueType.Object) continue;
                 Profile p = Profile.FromJson(v.GetObject());
                 if (p != null) UpsertProfile(p);
+            }
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            lock (Gate)
+            {
+                foreach (string id in ids) ProfileFetchedAt[id] = now;
             }
         }
 

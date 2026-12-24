@@ -730,7 +730,7 @@ namespace Vynk.Windows.Pages
                 MicButton.Visibility = Visibility.Visible;
                 MicIcon.Glyph = "\uE71A";
                 InputBox.IsEnabled = false;
-                RecordText.Text = "Recording... tap the stop button to send";
+                RecordText.Text = "Recording... tap stop to send";
                 RecordText.Visibility = Visibility.Visible;
             }
             else
@@ -810,7 +810,7 @@ namespace Vynk.Windows.Pages
                 return;
             }
             long ms = _recordWatch.ElapsedMilliseconds;
-            RecordText.Text = "Recording " + Format.Clock(ms) + " \u00b7 tap the stop button to send";
+            RecordText.Text = "Recording " + Format.Clock(ms) + " \u00b7 tap stop to send";
             RecordText.Visibility = Visibility.Visible;
             if (ms >= 60000)
             {
