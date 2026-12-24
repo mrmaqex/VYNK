@@ -81,6 +81,7 @@ namespace Vynk.Windows.Services
                 _lastHeartbeat = DateTimeOffset.MinValue;
                 _lastError = null;
             }
+            Outbox.Reset();
         }
 
         private static void EnsureTimer()
@@ -288,6 +289,15 @@ namespace Vynk.Windows.Services
                     _lastError = null;
                 }
 
+                // The network is working: send messages that are still waiting in the outbox.
+                try
+                {
+                    if (await Outbox.FlushAsync()) _rerun = true;
+                }
+                catch
+                {
+                }
+
                 if ((DateTimeOffset.UtcNow - _lastHeartbeat).TotalSeconds >= 30)
                 {
                     _lastHeartbeat = DateTimeOffset.UtcNow;
@@ -436,6 +446,16 @@ namespace Vynk.Windows.Services
         {
             if (m == null) return;
             lock (Gate) { UpsertMessageLocked(m); }
+        }
+
+        public static ChatMessage GetMessageById(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            lock (Gate)
+            {
+                ChatMessage m;
+                return MessagesById.TryGetValue(id, out m) ? m : null;
+            }
         }
 
         public static async Task EnsureProfilesAsync(IEnumerable<string> ids)

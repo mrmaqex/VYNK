@@ -11,6 +11,7 @@ using Vynk.Windows.Models;
 using Vynk.Windows.Services;
 using Vynk.Windows.ViewModels;
 using Windows.ApplicationModel.Core;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Data.Json;
 using Windows.Media.Core;
 using Windows.Storage;
@@ -74,6 +75,12 @@ namespace Vynk.Windows.Pages
         // photo overlay
         private MessageVM _overlayVm;
 
+        // message actions: reply, edit, delete, forward
+        private MessageVM _replyTo;
+        private MessageVM _editVm;
+        private bool _editingInFlight;
+        private string _outboxConvId;
+
         public ChatPage()
         {
             InitializeComponent();
@@ -101,6 +108,7 @@ namespace Vynk.Windows.Pages
                 SyncService.Synced += OnSynced;
             }
             RefreshAll(true);
+            var ignore = LoadOutboxAsync();
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -130,6 +138,17 @@ namespace Vynk.Windows.Pages
                 CancelRecording();
                 return true;
             }
+            if (_editVm != null)
+            {
+                ExitEditMode();
+                return true;
+            }
+            if (_replyTo != null)
+            {
+                _replyTo = null;
+                UpdateReplyBar();
+                return true;
+            }
             return false;
         }
 
@@ -143,6 +162,7 @@ namespace Vynk.Windows.Pages
         private void OnSynced(object sender, EventArgs e)
         {
             RefreshAll(false);
+            var ignore = SyncOutboxStatesAsync();
         }
 
         // ------------------------------------------------------------------
@@ -164,7 +184,7 @@ namespace Vynk.Windows.Pages
         private static bool Differs(MessageVM v, ChatMessage m)
         {
             return v.Status != "sent" || v.IsDeleted != m.IsDeleted || v.Body != m.Body ||
-                   v.SenderId != m.SenderId ||
+                   v.SenderId != m.SenderId || v.ReplyToId != m.ReplyToId || v.EditedAt != m.EditedAt ||
                    v.ReceiptDelivered != m.ReceiptDelivered || v.ReceiptRead != m.ReceiptRead ||
                    v.CreatedAt != m.CreatedAt || v.MediaDurationMs != m.MediaDurationMs ||
                    v.Kind != m.Kind || v.MediaPath != m.MediaPath;
@@ -202,6 +222,10 @@ namespace Vynk.Windows.Pages
                         pending.SenderName = SenderNameFor(pending);
                         _byId[m.Id] = pending;
                         _local.Remove(pending);
+                        if (!string.IsNullOrEmpty(pending.ClientUuid))
+                        {
+                            var ignoreOutbox = Outbox.RemoveAsync(pending.ClientUuid);
+                        }
                         EnsureImage(pending);
                     }
                     else
@@ -220,6 +244,7 @@ namespace Vynk.Windows.Pages
                 string name = SenderNameFor(v);
                 if (name != v.SenderName) v.SenderName = name;
             }
+            UpdateReplyPreviews();
             // Scroll for a new message only when the view is near the bottom, or when asked.
             // Loading older messages must not jump back to the end.
             if (scrollToEnd || (inserted && !_loadingOlder && nearBottom)) ScrollToBottom();
@@ -435,13 +460,15 @@ namespace Vynk.Windows.Pages
             if (!_isGroup && !string.IsNullOrEmpty(_peerId)) Nav.Go(typeof(ProfilePage), _peerId);
         }
 
-        private void Retry_Tapped(object sender, TappedRoutedEventArgs e)
+        private async void Retry_Tapped(object sender, TappedRoutedEventArgs e)
         {
             FrameworkElement el = sender as FrameworkElement;
             MessageVM vm = el != null ? el.Tag as MessageVM : null;
             if (vm == null || vm.Status != "failed") return;
             vm.MarkPending();
-            var ignore = DeliverAsync(vm);
+            try { await Outbox.MarkPendingAsync(vm.ClientUuid); }
+            catch { }
+            await DeliverAsync(vm);
         }
 
         // ------------------------------------------------------------------
@@ -496,14 +523,154 @@ namespace Vynk.Windows.Pages
         {
             if (_recording || string.IsNullOrEmpty(_convId) || string.IsNullOrEmpty(_myId)) return;
             string text = (InputBox.Text ?? "").Trim();
+            MessageVM editVm = _editVm;
+            if (editVm != null)
+            {
+                if (text.Length == 0)
+                {
+                    await Dialogs.AlertAsync("Edit message", "Type the new message, or close editing.", "ok");
+                    return;
+                }
+                if (text == (editVm.Body ?? ""))
+                {
+                    ExitEditMode();
+                    return;
+                }
+                await EditMessageAsync(editVm, text);
+                return;
+            }
             if (text.Length == 0) return;
             InputBox.Text = "";
             StopTyping();
             MessageVM vm = NewLocalMessage("text");
             vm.Body = text;
+            ApplyReplyTarget(vm);
             _local.Add(vm);
             InsertSorted(vm, vm.CreatedAt);
             ScrollToBottom();
+            await EnqueueAndDeliverAsync(vm, null);
+        }
+
+        // ------------------------------------------------------------------
+        // Outbox, delivery and message actions (reply, edit, delete, forward)
+        // ------------------------------------------------------------------
+
+        private static OutboxEntry EntryFor(MessageVM vm)
+        {
+            OutboxEntry e = new OutboxEntry();
+            e.ClientUuid = vm.ClientUuid;
+            e.ConversationId = vm.ConversationId;
+            e.SenderId = vm.SenderId;
+            e.Kind = vm.Kind;
+            e.Body = vm.Body;
+            e.ReplyToId = vm.ReplyToId;
+            e.CreatedAt = vm.CreatedAt;
+            e.PendingFileName = vm.PendingFileName;
+            e.PendingMime = vm.PendingMime;
+            e.PendingDurationMs = vm.PendingDurationMs;
+            return e;
+        }
+
+        private MessageVM VmFor(OutboxEntry e)
+        {
+            MessageVM vm = new MessageVM();
+            vm.ClientUuid = e.ClientUuid;
+            vm.ConversationId = e.ConversationId;
+            vm.SenderId = e.SenderId;
+            vm.Kind = string.IsNullOrEmpty(e.Kind) ? "text" : e.Kind;
+            vm.Body = e.Body;
+            vm.ReplyToId = e.ReplyToId;
+            vm.CreatedAt = e.CreatedAt > DateTimeOffset.MinValue.AddYears(1) ? e.CreatedAt : DateTimeOffset.UtcNow;
+            vm.Status = e.Failed ? "failed" : "pending";
+            vm.PendingFileName = e.PendingFileName;
+            vm.PendingMime = e.PendingMime;
+            vm.PendingDurationMs = e.PendingDurationMs;
+            if (vm.Kind == "voice" || vm.Kind == "audio") vm.MediaDurationMs = e.PendingDurationMs;
+            vm.SetSelf(true);
+            vm.SenderName = SenderNameFor(vm);
+            return vm;
+        }
+
+        /// <summary>Shows unsent messages of this chat that were kept on disk across app restarts.</summary>
+        private async Task LoadOutboxAsync()
+        {
+            if (string.IsNullOrEmpty(_convId) || string.IsNullOrEmpty(_myId)) return;
+            if (_outboxConvId == _convId) return;
+            _outboxConvId = _convId;
+            List<OutboxEntry> list;
+            try { list = await Outbox.GetForConversationAsync(_convId, _myId); }
+            catch { return; }
+            if (_convId != _outboxConvId) return;
+            bool added = false;
+            foreach (OutboxEntry e in list)
+            {
+                if (e.SenderId != _myId || e.ConversationId != _convId) continue;
+                bool onScreen = false;
+                foreach (MessageVM v in _items)
+                {
+                    if (!string.IsNullOrEmpty(v.ClientUuid) && v.ClientUuid == e.ClientUuid) { onScreen = true; break; }
+                }
+                if (onScreen)
+                {
+                    // The server already has this message: drop the stale outbox copy.
+                    var ignoreRemove = Outbox.RemoveAsync(e.ClientUuid);
+                    continue;
+                }
+                MessageVM vm = VmFor(e);
+                if (vm.IsImage)
+                {
+                    try
+                    {
+                        byte[] bytes = await Outbox.GetBytesAsync(e.ClientUuid);
+                        if (bytes != null && bytes.Length > 0)
+                        {
+                            vm.PendingBytes = bytes;
+                            BitmapImage preview = new BitmapImage();
+                            preview.DecodePixelWidth = 720;
+                            using (InMemoryRandomAccessStream stream = new InMemoryRandomAccessStream())
+                            {
+                                await stream.WriteAsync(bytes.AsBuffer());
+                                stream.Seek(0);
+                                await preview.SetSourceAsync(stream);
+                            }
+                            vm.SetImage(preview);
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+                _local.Add(vm);
+                InsertSorted(vm, vm.CreatedAt);
+                added = true;
+            }
+            if (added) ScrollToBottom();
+        }
+
+        /// <summary>Updates 'Sending...' and 'Not sent' bubbles from the saved outbox state.</summary>
+        private async Task SyncOutboxStatesAsync()
+        {
+            if (string.IsNullOrEmpty(_convId) || _local.Count == 0) return;
+            List<OutboxEntry> list;
+            try { list = await Outbox.GetForConversationAsync(_convId, _myId); }
+            catch { return; }
+            if (list.Count == 0) return;
+            Dictionary<string, OutboxEntry> byUuid = new Dictionary<string, OutboxEntry>();
+            foreach (OutboxEntry e in list) byUuid[e.ClientUuid] = e;
+            foreach (MessageVM vm in _local)
+            {
+                if (vm.Id != null || string.IsNullOrEmpty(vm.ClientUuid)) continue;
+                OutboxEntry e;
+                if (!byUuid.TryGetValue(vm.ClientUuid, out e)) continue;
+                if (e.Failed && vm.Status != "failed") vm.MarkFailed();
+                else if (!e.Failed && vm.Status == "failed") vm.MarkPending();
+            }
+        }
+
+        private async Task EnqueueAndDeliverAsync(MessageVM vm, byte[] bytes)
+        {
+            try { await Outbox.AddAsync(EntryFor(vm), bytes); }
+            catch { }
             await DeliverAsync(vm);
         }
 
@@ -511,60 +678,287 @@ namespace Vynk.Windows.Pages
         {
             try
             {
-                string mediaPath = vm.MediaPath;
-                string mediaMime = vm.MediaMime;
-                string mediaName = vm.MediaName;
-                long mediaSize = vm.MediaSize;
-                if (vm.Kind != "text")
+                byte[] bytes = vm.PendingBytes;
+                if (vm.Kind != "text" && (bytes == null || bytes.Length == 0))
                 {
-                    if (vm.PendingBytes == null || vm.PendingBytes.Length == 0) throw new VynkException("Attachment is missing.");
-                    string name = Format.SanitizeFileName(string.IsNullOrEmpty(vm.PendingFileName) ? ("media_" + vm.ClientUuid) : vm.PendingFileName);
-                    mediaPath = _convId + "/" + vm.ClientUuid + "/" + name;
-                    mediaMime = string.IsNullOrEmpty(vm.PendingMime) ? "application/octet-stream" : vm.PendingMime;
-                    mediaName = name;
-                    await VynkService.UploadMediaAsync(mediaPath, vm.PendingBytes, mediaMime);
-                    mediaSize = vm.PendingBytes.Length;
+                    bytes = await Outbox.GetBytesAsync(vm.ClientUuid);
                 }
-
-                JsonObject row = new JsonObject();
-                row["conversation_id"] = JsonValue.CreateStringValue(_convId);
-                row["sender_id"] = JsonValue.CreateStringValue(_myId);
-                row["client_uuid"] = JsonValue.CreateStringValue(vm.ClientUuid);
-                row["kind"] = JsonValue.CreateStringValue(vm.Kind);
-                if (!string.IsNullOrEmpty(vm.Body)) row["body"] = JsonValue.CreateStringValue(vm.Body);
-                if (vm.Kind != "text")
-                {
-                    row["media_path"] = JsonValue.CreateStringValue(mediaPath);
-                    row["media_mime"] = JsonValue.CreateStringValue(mediaMime);
-                    row["media_size"] = JsonValue.CreateNumberValue(mediaSize);
-                    row["media_name"] = JsonValue.CreateStringValue(mediaName);
-                    if (vm.PendingDurationMs > 0) row["media_duration_ms"] = JsonValue.CreateNumberValue(vm.PendingDurationMs);
-                }
-
-                JsonObject saved = await VynkService.InsertMessageAsync(row);
-                ChatMessage m = ChatMessage.FromJson(saved);
-                if (m == null) throw new VynkException("Message was not saved.");
-                vm.MediaPath = mediaPath;
-                vm.MediaMime = mediaMime;
-                vm.MediaName = mediaName;
-                vm.MediaSize = mediaSize;
-                vm.MediaDurationMs = vm.PendingDurationMs;
+                ChatMessage m = await Outbox.SendAsync(EntryFor(vm), bytes);
                 vm.ApplyServer(m, _myId);
                 vm.SenderName = SenderNameFor(vm);
+                ResolveReplyPreview(vm);
                 _local.Remove(vm);
                 if (!_byId.ContainsKey(m.Id)) _byId[m.Id] = vm;
-                SyncService.UpsertMessage(m);
+                var ignore = Outbox.RemoveAsync(vm.ClientUuid);
                 SyncService.RequestSync();
                 if (vm.IsImage) EnsureImage(vm);
             }
-            catch (VynkException)
+            catch (VynkException ex)
             {
                 vm.MarkFailed();
+                var ignore = Outbox.MarkFailedAsync(vm.ClientUuid, ex.Message);
             }
             catch
             {
                 vm.MarkFailed();
+                var ignore = Outbox.MarkFailedAsync(vm.ClientUuid, "Network error. Check your connection and try again.");
             }
+        }
+
+        private string ReplyAuthorFor(MessageVM target)
+        {
+            if (target == null) return "";
+            if (target.IsSelf) return "You";
+            Profile p = SyncService.GetProfile(target.SenderId);
+            if (p != null) return p.Name;
+            if (!_isGroup) return string.IsNullOrEmpty(TitleText.Text) ? "Contact" : TitleText.Text;
+            return "Vynk user";
+        }
+
+        private static string ReplySnippetFor(MessageVM target)
+        {
+            if (target == null) return "";
+            if (target.IsDeleted) return "This message was deleted";
+            if (!string.IsNullOrEmpty(target.Body)) return target.Body;
+            if (target.Kind == "image") return "Photo";
+            if (target.Kind == "voice" || target.Kind == "audio") return "Voice message " + Format.Duration(target.MediaDurationMs);
+            if (target.Kind == "video") return "Video";
+            if (target.Kind == "file") return "Document";
+            return "";
+        }
+
+        private void ResolveReplyPreview(MessageVM v)
+        {
+            if (v == null || string.IsNullOrEmpty(v.ReplyToId)) return;
+            MessageVM target;
+            if (_byId.TryGetValue(v.ReplyToId, out target)) v.SetReply(ReplyAuthorFor(target), ReplySnippetFor(target));
+            else v.SetReply("", "Replied to a message");
+        }
+
+        private void UpdateReplyPreviews()
+        {
+            foreach (MessageVM v in _items)
+            {
+                if (v.IsDeleted || string.IsNullOrEmpty(v.ReplyToId)) continue;
+                ResolveReplyPreview(v);
+            }
+        }
+
+        /// <summary>Copies the reply target onto a new message and closes the reply bar.</summary>
+        private void ApplyReplyTarget(MessageVM vm)
+        {
+            MessageVM target = _replyTo;
+            if (vm == null || target == null || string.IsNullOrEmpty(target.Id)) return;
+            vm.ReplyToId = target.Id;
+            vm.SetReply(ReplyAuthorFor(target), ReplySnippetFor(target));
+            _replyTo = null;
+            UpdateReplyBar();
+        }
+
+        private void UpdateReplyBar()
+        {
+            if (ReplyBar == null) return;
+            if (_editVm != null)
+            {
+                ReplyTitle.Text = "edit message";
+                ReplyText.Text = _editVm.Body ?? "";
+                ReplyBar.Visibility = Visibility.Visible;
+            }
+            else if (_replyTo != null)
+            {
+                ReplyTitle.Text = "reply to " + ReplyAuthorFor(_replyTo);
+                ReplyText.Text = ReplySnippetFor(_replyTo);
+                ReplyBar.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                ReplyBar.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void ReplyClose_Click(object sender, RoutedEventArgs e)
+        {
+            if (_editVm != null)
+            {
+                ExitEditMode();
+                return;
+            }
+            _replyTo = null;
+            UpdateReplyBar();
+        }
+
+        private void ExitEditMode()
+        {
+            _editVm = null;
+            if (InputBox != null) InputBox.Text = "";
+            UpdateReplyBar();
+            UpdateComposerState();
+        }
+
+        private void StartReply(MessageVM vm)
+        {
+            if (_editVm != null) ExitEditMode();
+            _replyTo = vm;
+            UpdateReplyBar();
+            try { InputBox.Focus(FocusState.Programmatic); } catch { }
+        }
+
+        private void StartEdit(MessageVM vm)
+        {
+            _replyTo = null;
+            _editVm = vm;
+            InputBox.Text = vm.Body ?? "";
+            try { InputBox.SelectionStart = InputBox.Text.Length; } catch { }
+            UpdateReplyBar();
+            UpdateComposerState();
+            try { InputBox.Focus(FocusState.Programmatic); } catch { }
+        }
+
+        private async Task EditMessageAsync(MessageVM vm, string text)
+        {
+            if (_editingInFlight || vm == null || string.IsNullOrEmpty(vm.Id)) return;
+            _editingInFlight = true;
+            try
+            {
+                JsonObject row = await VynkService.EditMessageAsync(vm.Id, text);
+                ChatMessage m = ChatMessage.FromJson(row);
+                if (m == null) throw new VynkException("Message was not saved.");
+                SyncService.UpsertMessage(m);
+                if (_editVm == vm) ExitEditMode();
+                MergeServerMessages(false);
+                SyncService.RequestSync();
+            }
+            catch (VynkException ex)
+            {
+                await Dialogs.AlertAsync("Edit message", "The message was not changed. " + ex.Message, "ok");
+            }
+            catch
+            {
+                await Dialogs.AlertAsync("Edit message", "The message was not changed. Check your connection and try again.", "ok");
+            }
+            finally
+            {
+                _editingInFlight = false;
+            }
+        }
+
+        private async Task DeleteMessageAsync(MessageVM vm)
+        {
+            if (vm == null || string.IsNullOrEmpty(vm.Id)) return;
+            // Let the menu close first; a dialog cannot open on top of it.
+            await Task.Delay(200);
+            bool ok = await Dialogs.ConfirmAsync("Delete message", "Delete this message for everyone in the chat?", "delete", "cancel");
+            if (!ok) return;
+            try
+            {
+                JsonObject row = await VynkService.DeleteMessageAsync(vm.Id);
+                ChatMessage m = ChatMessage.FromJson(row);
+                if (m != null)
+                {
+                    SyncService.UpsertMessage(m);
+                    MergeServerMessages(false);
+                }
+                if (_editVm == vm) ExitEditMode();
+                if (_replyTo == vm)
+                {
+                    _replyTo = null;
+                    UpdateReplyBar();
+                }
+                SyncService.RequestSync();
+            }
+            catch (VynkException ex)
+            {
+                await Dialogs.AlertAsync("Delete message", ex.Message, "ok");
+            }
+            catch
+            {
+                await Dialogs.AlertAsync("Delete message", "Network error. Check your connection and try again.", "ok");
+            }
+        }
+
+        private async Task CopyTextAsync(string text)
+        {
+            try
+            {
+                DataPackage dp = new DataPackage();
+                dp.SetText(text ?? "");
+                Clipboard.SetContent(dp);
+                await Task.Delay(200);
+                await Dialogs.AlertAsync("Copied", "Text copied to the clipboard.", "ok");
+            }
+            catch
+            {
+                await Dialogs.AlertAsync("Copy text", "The text could not be copied on this phone.", "ok");
+            }
+        }
+
+        private static bool CanForward(MessageVM vm)
+        {
+            if (vm == null || vm.IsDeleted || string.IsNullOrEmpty(vm.Id)) return false;
+            return vm.Kind == "text" || vm.Kind == "image" || vm.Kind == "voice" || vm.Kind == "audio";
+        }
+
+        private void More_Click(object sender, RoutedEventArgs e)
+        {
+            FrameworkElement el = sender as FrameworkElement;
+            MessageVM vm = el != null ? el.Tag as MessageVM : null;
+            if (vm != null) ShowMessageMenu(vm, el);
+        }
+
+        private void Bubble_Tapped(object sender, TappedRoutedEventArgs e)
+        {
+            FrameworkElement el = sender as FrameworkElement;
+            MessageVM vm = el != null ? el.Tag as MessageVM : null;
+            // Photos and voice notes already use their own tap (open photo / play voice).
+            if (vm == null || vm.IsSystem || vm.IsDeleted || vm.IsImage || vm.IsVoice) return;
+            ShowMessageMenu(vm, el);
+            e.Handled = true;
+        }
+
+        private void ShowMessageMenu(MessageVM vm, FrameworkElement target)
+        {
+            if (vm == null || vm.IsSystem || vm.IsDeleted || target == null) return;
+            bool server = vm.Status == "sent" && !string.IsNullOrEmpty(vm.Id);
+            MenuFlyout flyout = new MenuFlyout();
+            if (!string.IsNullOrEmpty(vm.Body))
+            {
+                string body = vm.Body;
+                MenuFlyoutItem copy = new MenuFlyoutItem();
+                copy.Text = "copy text";
+                copy.Click += (s, e) => { var ignore = CopyTextAsync(body); };
+                flyout.Items.Add(copy);
+            }
+            if (server)
+            {
+                MenuFlyoutItem reply = new MenuFlyoutItem();
+                reply.Text = "reply";
+                reply.Click += (s, e) => StartReply(vm);
+                flyout.Items.Add(reply);
+                if (vm.IsSelf && vm.Kind == "text")
+                {
+                    MenuFlyoutItem edit = new MenuFlyoutItem();
+                    edit.Text = "edit message";
+                    edit.Click += (s, e) => StartEdit(vm);
+                    flyout.Items.Add(edit);
+                }
+                if (CanForward(vm))
+                {
+                    MenuFlyoutItem fwd = new MenuFlyoutItem();
+                    fwd.Text = "forward";
+                    string id = vm.Id;
+                    fwd.Click += (s, e) => Nav.Go(typeof(ForwardPage), id);
+                    flyout.Items.Add(fwd);
+                }
+                if (vm.IsSelf)
+                {
+                    MenuFlyoutItem del = new MenuFlyoutItem();
+                    del.Text = "delete for everyone";
+                    del.Click += (s, e) => { var ignore = DeleteMessageAsync(vm); };
+                    flyout.Items.Add(del);
+                }
+            }
+            if (flyout.Items.Count == 0) return;
+            flyout.ShowAt(target);
         }
 
         // ------------------------------------------------------------------
@@ -629,10 +1023,11 @@ namespace Vynk.Windows.Pages
                 {
                     // The placeholder stays until the upload finishes.
                 }
+                ApplyReplyTarget(vm);
                 _local.Add(vm);
                 InsertSorted(vm, vm.CreatedAt);
                 ScrollToBottom();
-                await DeliverAsync(vm);
+                await EnqueueAndDeliverAsync(vm, bytes);
             }
             catch (Exception)
             {
@@ -880,10 +1275,11 @@ namespace Vynk.Windows.Pages
             vm.PendingDurationMs = (int)Math.Min(ms, int.MaxValue);
             vm.MediaDurationMs = vm.PendingDurationMs;
             vm.MediaSize = bytes.Length;
+            ApplyReplyTarget(vm);
             _local.Add(vm);
             InsertSorted(vm, vm.CreatedAt);
             ScrollToBottom();
-            await DeliverAsync(vm);
+            await EnqueueAndDeliverAsync(vm, bytes);
         }
 
         // ------------------------------------------------------------------

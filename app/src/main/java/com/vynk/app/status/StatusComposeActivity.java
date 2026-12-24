@@ -56,6 +56,8 @@ public class StatusComposeActivity extends ShellActivity {
     private String mode = "text";
     private String background = "#176BFF";
     private String privacy = "contacts";
+    /** Privacy choice before the audience picker opened; restored if the user goes back. */
+    private String privacyBeforeAudience;
     private final ArrayList<String> audience = new ArrayList<String>();
     private boolean publishing;
 
@@ -64,6 +66,8 @@ public class StatusComposeActivity extends ShellActivity {
     private String pickedMime;
     private String pickedName;
     private File pickedThumb;
+    /** Decoded once when the photo is picked, so typing a caption does not decode it again. */
+    private Bitmap pickedPreview;
     private int pickedDurationMs;
     private int pickedWidth;
     private int pickedHeight;
@@ -103,6 +107,22 @@ public class StatusComposeActivity extends ShellActivity {
         previewImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
         previewImage.setVisibility(View.GONE);
         preview.addView(previewImage, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.FILL_PARENT, FrameLayout.LayoutParams.FILL_PARENT));
+        preview.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if ("image".equals(mode)) pick(REQ_PICK_IMAGE, "image/*");
+                else if ("video".equals(mode)) pick(REQ_PICK_VIDEO, "video/*");
+                else {
+                    etText.requestFocus();
+                    android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                    if (imm != null) {
+                        try {
+                            imm.showSoftInput(etText, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+            }
+        });
         root.addView(preview, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.FILL_PARENT, (int) (190 * d)));
 
         // Mode buttons
@@ -269,6 +289,7 @@ public class StatusComposeActivity extends ShellActivity {
             modeButtons[i].setText(i == 0 ? "Aa  Text" : (i == 1 ? "Photo" : "Video"));
         }
         colorRow.setVisibility("text".equals(mode) ? View.VISIBLE : View.GONE);
+        etText.setHint("text".equals(mode) ? "What's on your mind?" : "Add a caption (optional)");
     }
 
     private void renderPreview() {
@@ -285,10 +306,11 @@ public class StatusComposeActivity extends ShellActivity {
             preview.setBackgroundDrawable(Ui.roundRect(0xFF000000, 14, this));
             previewText.setVisibility(View.GONE);
             previewImage.setVisibility(View.VISIBLE);
-            if (pickedFile != null && pickedFile.exists()) {
-                Bitmap bmp = com.vynk.app.media.ImageLoader.decodeSampled(readQuiet(pickedFile), 640);
-                if (bmp != null) previewImage.setImageBitmap(bmp);
+            if (pickedPreview == null && pickedFile != null && pickedFile.exists()) {
+                pickedPreview = com.vynk.app.media.ImageLoader.decodeSampled(readQuiet(pickedFile), 640);
             }
+            if (pickedPreview != null) previewImage.setImageBitmap(pickedPreview);
+            else previewImage.setImageDrawable(null);
         } else {
             preview.setBackgroundDrawable(Ui.roundRect(0xFF000000, 14, this));
             previewText.setVisibility(View.VISIBLE);
@@ -307,8 +329,9 @@ public class StatusComposeActivity extends ShellActivity {
 
     private void updateCounter() {
         String t = etText.getText().toString();
-        if ("text".equals(mode)) tvCounter.setText(t.length() + " / 700");
-        else tvCounter.setText(t.length() + " / 300");
+        int max = "text".equals(mode) ? 700 : 300;
+        tvCounter.setText(t.length() + " / " + max);
+        tvCounter.setTextColor(t.length() > max ? colors.error : colors.textSecondary);
     }
 
     private void renderPrivacyLabel() {
@@ -328,10 +351,12 @@ public class StatusComposeActivity extends ShellActivity {
                 .setSingleChoiceItems(PRIVACY_LABELS, checked, new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface dialog, int which) {
                         dialog.dismiss();
+                        privacyBeforeAudience = privacy;
                         privacy = PRIVACY_VALUES[which];
                         if (!"contacts".equals(privacy)) {
                             pickAudience();
                         } else {
+                            privacyBeforeAudience = null;
                             audience.clear();
                             renderPrivacyLabel();
                         }
@@ -350,8 +375,15 @@ public class StatusComposeActivity extends ShellActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode != RESULT_OK) return;
         if (requestCode == REQ_AUDIENCE) {
+            if (resultCode != RESULT_OK) {
+                // Back was pressed in the audience picker: keep the earlier privacy choice and list.
+                if (privacyBeforeAudience != null) privacy = privacyBeforeAudience;
+                privacyBeforeAudience = null;
+                renderPrivacyLabel();
+                return;
+            }
+            privacyBeforeAudience = null;
             audience.clear();
             String[] ids = data == null ? null : data.getStringArrayExtra(StatusAudienceActivity.EXTRA_IDS);
             if (ids != null) for (String id : ids) audience.add(id);
@@ -362,6 +394,7 @@ public class StatusComposeActivity extends ShellActivity {
             renderPrivacyLabel();
             return;
         }
+        if (resultCode != RESULT_OK) return;
         if ((requestCode != REQ_PICK_IMAGE && requestCode != REQ_PICK_VIDEO) || data == null || data.getData() == null) return;
         final Uri uri = data.getData();
         final int req = requestCode;
@@ -376,7 +409,18 @@ public class StatusComposeActivity extends ShellActivity {
                 if (!dir.exists()) dir.mkdirs();
                 long stamp = System.currentTimeMillis();
                 if (req == REQ_PICK_IMAGE) {
-                    byte[] jpg = MediaCompressor.compressChatImage(raw);
+                    byte[] jpg;
+                    File rawFile = new File(dir, "raw_" + stamp + ".img");
+                    try {
+                        write(rawFile, raw);
+                        // The temp file lets the compressor apply the camera rotation from EXIF.
+                        jpg = MediaCompressor.compressChatImage(raw, rawFile.getAbsolutePath());
+                    } finally {
+                        try {
+                            rawFile.delete();
+                        } catch (Throwable ignored) {
+                        }
+                    }
                     if (jpg == null || jpg.length == 0) throw new Exception("Could not read this image.");
                     BitmapFactory.Options o = new BitmapFactory.Options();
                     o.inJustDecodeBounds = true;
@@ -390,6 +434,7 @@ public class StatusComposeActivity extends ShellActivity {
                     pickedHeight = Math.max(0, o.outHeight);
                     pickedDurationMs = 0;
                     pickedThumb = null;
+                    pickedPreview = com.vynk.app.media.ImageLoader.decodeSampled(jpg, 640);
                     return Boolean.TRUE;
                 } else {
                     String mime = resolvedMime == null || resolvedMime.length() == 0 ? "video/mp4" : resolvedMime;

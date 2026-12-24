@@ -65,6 +65,8 @@ import java.util.List;
 /** Conversation screen: messages, replies, editing, media, voice notes and typing. */
 public class ChatActivity extends BaseActivity implements SyncManager.Listener, VoicePlayer.Listener, MessageAdapter.Callbacks {
     public static final String EXTRA_CONVERSATION_ID = "conversation_id";
+    /** Optional text put into the input box when the chat opens (status replies). */
+    public static final String EXTRA_DRAFT = "draft";
     /** Conversation currently visible on screen; SyncManager skips its notifications. */
     public static String activeConversationId;
 
@@ -105,6 +107,8 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
 
     private Message replyTo;
     private Message editing;
+    /** True while the app itself changes the input text, so it is not saved as a draft or sent as typing. */
+    private boolean programmaticText;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private MediaRecorder recorder;
@@ -132,8 +136,13 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
     };
 
     public static void open(Activity a, String conversationId) {
+        open(a, conversationId, null);
+    }
+
+    public static void open(Activity a, String conversationId, String draft) {
         Intent i = new Intent(a, ChatActivity.class);
         i.putExtra(EXTRA_CONVERSATION_ID, conversationId);
+        if (draft != null && draft.length() > 0) i.putExtra(EXTRA_DRAFT, draft);
         a.startActivity(i);
     }
 
@@ -239,6 +248,13 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
                 onSendTapped();
             }
         });
+        // Restore an unsent draft (or a draft passed by another screen) before watching for edits.
+        String startDraft = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_DRAFT);
+        if (startDraft == null || startDraft.length() == 0) startDraft = Prefs.getDraft(this, convId);
+        if (startDraft != null && startDraft.length() > 0) {
+            setInputText(startDraft);
+            Prefs.setDraft(this, convId, startDraft);
+        }
         etMessage.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
             }
@@ -248,6 +264,8 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
 
             public void afterTextChanged(Editable s) {
                 updateSendIcon();
+                if (programmaticText) return;
+                // The draft is saved in onPause (and cleared on send) so typing does no disk writes.
                 if (s.toString().trim().length() > 0 && !recording) {
                     TypingHelper.typing(ChatActivity.this, convId);
                 }
@@ -255,8 +273,8 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         });
         findViewById(R.id.btnReplyClose).setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                if (editing != null) etMessage.setText("");
                 replyTo = null;
+                if (editing != null) exitEditMode();
                 editing = null;
                 updateReplyBar();
             }
@@ -380,6 +398,26 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         tvChatBanner.setOnClickListener(null);
     }
 
+    /** Changes the input text without saving it as a draft or sending a typing signal. */
+    private void setInputText(String text) {
+        String value = text == null ? "" : text;
+        programmaticText = true;
+        try {
+            etMessage.setText(value);
+            etMessage.setSelection(etMessage.getText().length());
+        } finally {
+            programmaticText = false;
+        }
+    }
+
+    /** Leaves edit mode and puts the saved draft (if any) back in the input box. */
+    private void exitEditMode() {
+        editing = null;
+        setInputText("");
+        String draft = Prefs.getDraft(this, convId);
+        if (draft != null && draft.length() > 0) setInputText(draft);
+    }
+
     private void updateSendIcon() {
         boolean hasText = etMessage.getText().toString().trim().length() > 0;
         if (hasText) {
@@ -466,6 +504,7 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         activeConversationId = null;
         SyncManager.removeListener(this);
         handler.removeCallbacks(ticker);
+        if (editing == null && etMessage != null) Prefs.setDraft(this, convId, etMessage.getText().toString());
         if (recording) finishRecording(false);
         TypingHelper.stopTyping(this, convId);
         VoicePlayer.stop();
@@ -538,6 +577,7 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         Message m = MessageStore.insertPending(this, convId, myId, Message.KIND_TEXT, text, replyId,
                 null, null, 0, null, 0, 0, 0, null, null);
         etMessage.setText("");
+        Prefs.setDraft(this, convId, "");
         replyTo = null;
         editing = null;
         updateReplyBar();
@@ -554,13 +594,12 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
     private void submitEdit(final String text) {
         final Message target = editing;
         if (target == null || target.id == null) {
-            editing = null;
+            exitEditMode();
             updateReplyBar();
             return;
         }
         if (text.equals(target.body)) {
-            editing = null;
-            etMessage.setText("");
+            exitEditMode();
             updateReplyBar();
             return;
         }
@@ -577,8 +616,7 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
             public void onSuccess(JSONObject row) {
                 if (isFinishing()) return;
                 if (row != null && row.optString("id", "").length() > 0) MessageStore.upsertServer(ChatActivity.this, row);
-                editing = null;
-                etMessage.setText("");
+                exitEditMode();
                 updateReplyBar();
                 hideBanner();
                 loadMessages(false);
@@ -696,14 +734,14 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
                         if (id == 1) {
                             copyText(m.body);
                         } else if (id == 2) {
+                            if (editing != null) exitEditMode();
                             editing = null;
                             replyTo = m;
                             updateReplyBar();
                         } else if (id == 3) {
                             replyTo = null;
                             editing = m;
-                            etMessage.setText(m.body == null ? "" : m.body);
-                            etMessage.setSelection(etMessage.getText().length());
+                            setInputText(m.body == null ? "" : m.body);
                             updateReplyBar();
                         } else if (id == 4) {
                             confirmDelete(m);
@@ -903,7 +941,18 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
             p.name = makeName(originalName, "photo.gif");
             return p;
         }
-        byte[] jpg = MediaCompressor.compressChatImage(raw);
+        byte[] jpg;
+        File rawFile = new File(dir, "raw_" + stamp + ".img");
+        try {
+            ImageLoader_write(rawFile, raw);
+            // The temp file lets the compressor read the camera rotation from the EXIF header.
+            jpg = MediaCompressor.compressChatImage(raw, rawFile.getAbsolutePath());
+        } finally {
+            try {
+                rawFile.delete();
+            } catch (Throwable ignored) {
+            }
+        }
         if (jpg == null || jpg.length == 0) throw new Exception("Could not read this image.");
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;

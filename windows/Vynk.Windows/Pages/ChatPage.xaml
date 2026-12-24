@@ -61,8 +61,12 @@
                             <TextBlock Text="{Binding Text}" Visibility="{Binding SystemVisibility}" FontSize="12"
                                        Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center" Margin="20,6" />
                             <StackPanel Visibility="{Binding BubbleVisibility}" HorizontalAlignment="{Binding BubbleAlign}">
-                                <Border Background="{Binding BubbleBrush}" CornerRadius="{Binding BubbleCorner}" MaxWidth="290" Tag="{Binding}">
+                                <Border Background="{Binding BubbleBrush}" CornerRadius="{Binding BubbleCorner}" MaxWidth="290" Tag="{Binding}" Tapped="Bubble_Tapped">
                                     <StackPanel>
+                                        <Border Visibility="{Binding ReplyVisibility}" Background="#26000000" CornerRadius="8" Margin="6,6,6,0" Padding="8,4">
+                                            <TextBlock Text="{Binding ReplyPreview}" Foreground="{Binding BubbleTextBrush}" Opacity="0.85"
+                                                       FontSize="12" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                        </Border>
                                         <TextBlock Text="{Binding Text}" Visibility="{Binding TextVisibility}" Foreground="{Binding BubbleTextBrush}"
                                                    FontSize="15" TextWrapping="Wrap" Margin="10,7,10,5" />
                                         <Grid Visibility="{Binding ImageVisibility}" Width="{Binding ImageWidth}" Height="{Binding ImageHeight}" Margin="4,4,4,0"
@@ -90,6 +94,10 @@
                                     <TextBlock Text="{Binding MetaText}" Foreground="{ThemeResource VynkSecondaryBrush}" FontSize="11" />
                                     <TextBlock Text="{Binding TickText}" Visibility="{Binding TickVisibility}" Foreground="{ThemeResource VynkSecondaryBrush}"
                                                FontSize="11" Margin="4,0,0,0" />
+                                    <Button Background="Transparent" BorderThickness="0" Padding="6,0" MinWidth="0" MinHeight="0"
+                                            Click="More_Click" Tag="{Binding}" ToolTipService.ToolTip="Message actions">
+                                        <FontIcon Glyph="&#xE712;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{ThemeResource VynkSecondaryBrush}" />
+                                    </Button>
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>
@@ -109,8 +117,24 @@
             <TextBlock x:Name="RecordText" Grid.Column="1" FontSize="12" Foreground="{ThemeResource VynkErrorBrush}" Visibility="Collapsed" />
         </Grid>
 
-        <!-- Composer -->
-        <Border Grid.Row="3" Background="{ThemeResource VynkBarBrush}" BorderBrush="{ThemeResource VynkDividerBrush}" BorderThickness="0,1,0,0" Padding="8,8,8,10">
+        <!-- Reply / edit bar + Composer -->
+        <StackPanel Grid.Row="3">
+            <Border x:Name="ReplyBar" Visibility="Collapsed" Background="{ThemeResource VynkPanelBrush}" BorderBrush="{ThemeResource VynkDividerBrush}" BorderThickness="0,1,0,0" Padding="10,6,6,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock x:Name="ReplyTitle" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentBrush}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="ReplyText" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource CircleButtonStyle}" Click="ReplyClose_Click" Margin="8,0,0,0" ToolTipService.ToolTip="Close">
+                        <FontIcon Glyph="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{ThemeResource VynkForegroundBrush}" />
+                    </Button>
+                </Grid>
+            </Border>
+            <Border Background="{ThemeResource VynkBarBrush}" BorderBrush="{ThemeResource VynkDividerBrush}" BorderThickness="0,1,0,0" Padding="8,8,8,10">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -136,7 +160,8 @@
                     <FontIcon Glyph="&#xE724;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{ThemeResource VynkForegroundBrush}" />
                 </Button>
             </Grid>
-        </Border>
+            </Border>
+        </StackPanel>
 
         <!-- Hidden audio player for voice notes -->
         <MediaElement x:Name="VoicePlayer" Grid.Row="0" Height="0" Width="0" AutoPlay="False" AreTransportControlsEnabled="False"

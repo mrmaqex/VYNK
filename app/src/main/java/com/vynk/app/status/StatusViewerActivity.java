@@ -4,12 +4,12 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.media.MediaPlayer;
-import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -26,6 +26,8 @@ import com.vynk.app.database.ProfileStore;
 import com.vynk.app.database.StatusStore;
 import com.vynk.app.media.ImageLoader;
 import com.vynk.app.media.VideoSurface;
+import com.vynk.app.messaging.ChatActivity;
+import com.vynk.app.messaging.SyncManager;
 import com.vynk.app.networking.VynkApi;
 import com.vynk.app.profiles.Profile;
 import com.vynk.app.ui.AvatarView;
@@ -44,9 +46,16 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-/** Full-screen status viewer with progress segments, tap navigation, view receipts and delete. */
+/**
+ * Full-screen status viewer. Text and photo statuses move on by themselves; a tap on the left or
+ * right side moves back or forward, and video statuses move on when they finish. The top bar and
+ * the Reply button keep their own taps. The owner can see who viewed a status and delete it.
+ */
 public class StatusViewerActivity extends BaseActivity {
     public static final String EXTRA_USER_ID = "user_id";
+
+    private static final int IMAGE_MS = 6000;
+    private static final int TEXT_MS = 7000;
 
     private String ownerId;
     private boolean own;
@@ -62,9 +71,32 @@ public class StatusViewerActivity extends BaseActivity {
     private TextView tvTime;
     private TextView tvSeen;
     private ImageView btnDelete;
+    private TextView btnReply;
+    private View topBar;
     private VideoSurface videoView;
     private ProgressBar loading;
     private View captionView;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean paused;
+    private boolean deleting;
+    private boolean replying;
+
+    // Tap tracking: the top bar and the Reply button must not move to another status.
+    private boolean downOnContent;
+    private float downX;
+    private float downY;
+
+    // People who viewed the owner's current status.
+    private List<String> currentViewers = new ArrayList<String>();
+    private String viewersForStatusId;
+
+    private final Runnable autoNext = new Runnable() {
+        public void run() {
+            if (isFinishing() || paused || items.isEmpty()) return;
+            next();
+        }
+    };
 
     public static void open(Activity a, String userId) {
         Intent i = new Intent(a, StatusViewerActivity.class);
@@ -143,7 +175,12 @@ public class StatusViewerActivity extends BaseActivity {
         tvSeen = new TextView(this);
         tvSeen.setTextColor(0xCCFFFFFF);
         tvSeen.setTextSize(11.5f);
-        tvSeen.setPadding((int) (6 * d), 0, (int) (6 * d), 0);
+        tvSeen.setPadding((int) (8 * d), (int) (6 * d), (int) (8 * d), (int) (6 * d));
+        tvSeen.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                showViewers();
+            }
+        });
         header.addView(tvSeen);
         btnDelete = new ImageView(this);
         btnDelete.setImageResource(R.drawable.ic_trash);
@@ -170,15 +207,36 @@ public class StatusViewerActivity extends BaseActivity {
         FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.FILL_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
         tlp.gravity = Gravity.TOP;
         root.addView(top, tlp);
+        topBar = top;
 
+        // Bottom bar: counter plus a Reply button for other people's statuses.
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setPadding((int) (10 * d), 0, (int) (10 * d), (int) (10 * d));
         tvCounter = new TextView(this);
         tvCounter.setTextColor(0x99FFFFFF);
         tvCounter.setTextSize(11.5f);
         tvCounter.setGravity(Gravity.CENTER);
         tvCounter.setPadding(0, (int) (10 * d), 0, (int) (10 * d));
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.FILL_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-        clp.gravity = Gravity.BOTTOM;
-        root.addView(tvCounter, clp);
+        bottom.addView(tvCounter, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        btnReply = new TextView(this);
+        btnReply.setText("Reply");
+        btnReply.setTextColor(0xFFFFFFFF);
+        btnReply.setTextSize(13);
+        btnReply.setTypeface(Typeface.DEFAULT_BOLD);
+        btnReply.setGravity(Gravity.CENTER);
+        btnReply.setBackgroundDrawable(Ui.roundRect(0x66000000, 18, this));
+        btnReply.setPadding((int) (16 * d), (int) (8 * d), (int) (16 * d), (int) (8 * d));
+        btnReply.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                openReply();
+            }
+        });
+        bottom.addView(btnReply, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.FILL_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        blp.gravity = Gravity.BOTTOM;
+        root.addView(bottom, blp);
 
         loading = new ProgressBar(this);
         FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
@@ -195,6 +253,7 @@ public class StatusViewerActivity extends BaseActivity {
         tvName.setText(name);
         tvSeen.setVisibility(own ? View.VISIBLE : View.GONE);
         btnDelete.setVisibility(own ? View.VISIBLE : View.GONE);
+        btnReply.setVisibility(own ? View.GONE : View.VISIBLE);
     }
 
     private void buildSegments() {
@@ -219,7 +278,18 @@ public class StatusViewerActivity extends BaseActivity {
         }
     }
 
+    private void cancelAuto() {
+        handler.removeCallbacks(autoNext);
+    }
+
+    private void scheduleAuto(long delayMs) {
+        cancelAuto();
+        if (delayMs <= 0 || paused) return;
+        handler.postDelayed(autoNext, delayMs);
+    }
+
     private void showCurrent() {
+        cancelAuto();
         if (items.isEmpty()) {
             finish();
             return;
@@ -239,6 +309,8 @@ public class StatusViewerActivity extends BaseActivity {
         tvTime.setText(TimeUtils.timeAgo(s.createdAt) + " · " + TimeUtils.formatTime(s.createdAt));
         tvCounter.setText((index + 1) + " / " + items.size() + "  ·  Tap left or right to move");
         tvSeen.setText("");
+        currentViewers = new ArrayList<String>();
+        viewersForStatusId = null;
         contentBox.removeAllViews();
         loading.setVisibility(View.GONE);
 
@@ -284,7 +356,7 @@ public class StatusViewerActivity extends BaseActivity {
             if (path != null) {
                 ImageLoader.loadBitmap(this, image, 1280, "statuses", path, new ImageLoader.OnBitmap() {
                     public void onBitmap(boolean ok) {
-                        if (isFinishing()) return;
+                        if (isFinishing() || index >= items.size() || items.get(index) != s) return;
                         loading.setVisibility(View.GONE);
                         if (!ok) toast("Could not load this photo.");
                     }
@@ -299,7 +371,7 @@ public class StatusViewerActivity extends BaseActivity {
             contentBox.addView(videoView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.FILL_PARENT, LinearLayout.LayoutParams.FILL_PARENT));
             videoView.setListener(new VideoSurface.Listener() {
                 public void onPrepared(MediaPlayer mp) {
-                    if (isFinishing() || videoView == null) return;
+                    if (isFinishing() || videoView == null || paused) return;
                     loading.setVisibility(View.GONE);
                     try {
                         mp.start();
@@ -308,10 +380,13 @@ public class StatusViewerActivity extends BaseActivity {
                 }
 
                 public void onCompletion() {
+                    if (isFinishing() || videoView == null || paused) return;
+                    if (index >= items.size() || items.get(index) != s) return;
+                    next();
                 }
 
                 public void onError() {
-                    if (isFinishing() || videoView == null) return;
+                    if (isFinishing() || videoView == null || index >= items.size() || items.get(index) != s) return;
                     loading.setVisibility(View.GONE);
                     toast("This device cannot play this video.");
                 }
@@ -368,21 +443,36 @@ public class StatusViewerActivity extends BaseActivity {
                 });
             }
         } else {
-            loadViewerCount(s.id);
+            loadViewers(s.id);
         }
+
+        // Text and photo statuses advance on their own; a video advances when it ends.
+        if ("text".equals(s.kind)) scheduleAuto(TEXT_MS);
+        else if ("image".equals(s.kind)) scheduleAuto(IMAGE_MS);
     }
 
-    private void loadViewerCount(final String statusId) {
-        Task.run(new Task.Work<Integer>() {
-            public Integer run() throws Exception {
-                JSONArray arr = VynkApi.select("status_views?select=viewer_id&status_id=eq." + statusId);
-                return Integer.valueOf(arr.length());
-            }
-        }, new Task.Done<Integer>() {
-            public void onSuccess(Integer value) {
-                if (!isFinishing() && index < items.size() && items.get(index).id.equals(statusId)) {
-                    tvSeen.setText(value.intValue() + (value.intValue() == 1 ? " view" : " views"));
+    private void loadViewers(final String statusId) {
+        if (!own) return;
+        Task.run(new Task.Work<List<String>>() {
+            public List<String> run() throws Exception {
+                JSONArray arr = VynkApi.select("status_views?select=viewer_id&status_id=eq." + statusId + "&order=viewed_at.desc");
+                List<String> ids = new ArrayList<String>();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    String uid = o.optString("viewer_id", null);
+                    if (uid != null && uid.length() > 0 && !ids.contains(uid)) ids.add(uid);
                 }
+                if (!ids.isEmpty()) ProfileStore.refreshProfiles(StatusViewerActivity.this, ids);
+                return ids;
+            }
+        }, new Task.Done<List<String>>() {
+            public void onSuccess(List<String> ids) {
+                if (isFinishing() || ids == null) return;
+                if (index >= items.size() || !items.get(index).id.equals(statusId)) return;
+                currentViewers = ids;
+                viewersForStatusId = statusId;
+                tvSeen.setText(ids.size() + (ids.size() == 1 ? " view" : " views"));
             }
 
             public void onError(String message) {
@@ -390,8 +480,62 @@ public class StatusViewerActivity extends BaseActivity {
         });
     }
 
+    private void showViewers() {
+        if (!own || items.isEmpty()) return;
+        Status s = items.get(index);
+        if (s == null) return;
+        if (!s.id.equals(viewersForStatusId) || currentViewers.isEmpty()) {
+            toast("No views yet.");
+            return;
+        }
+        String[] names = new String[currentViewers.size()];
+        for (int i = 0; i < currentViewers.size(); i++) {
+            names[i] = ProfileStore.name(this, currentViewers.get(i));
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(currentViewers.size() == 1 ? "Seen by 1 person" : "Seen by " + currentViewers.size() + " people")
+                .setItems(names, null)
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private void openReply() {
+        if (replying || own || ownerId == null) return;
+        replying = true;
+        btnReply.setEnabled(false);
+        btnReply.setText("Opening…");
+        Task.run(new Task.Work<String>() {
+            public String run() throws Exception {
+                JSONObject a = new JSONObject();
+                a.put("p_other", ownerId);
+                return VynkApi.rpcString("get_or_create_direct_conversation", a);
+            }
+        }, new Task.Done<String>() {
+            public void onSuccess(String convId) {
+                replying = false;
+                if (isFinishing()) return;
+                btnReply.setEnabled(true);
+                btnReply.setText("Reply");
+                if (convId == null || convId.length() == 0) {
+                    toast("Could not open a chat with this person.");
+                    return;
+                }
+                SyncManager.kick(StatusViewerActivity.this);
+                ChatActivity.open(StatusViewerActivity.this, convId, "Replied to your status");
+            }
+
+            public void onError(String message) {
+                replying = false;
+                if (isFinishing()) return;
+                btnReply.setEnabled(true);
+                btnReply.setText("Reply");
+                toast(Errors.friendly(new Exception(message)));
+            }
+        });
+    }
+
     private void confirmDelete() {
-        if (items.isEmpty()) return;
+        if (deleting || !own || items.isEmpty()) return;
         final Status s = items.get(index);
         new AlertDialog.Builder(this)
                 .setTitle("Delete status?")
@@ -406,6 +550,8 @@ public class StatusViewerActivity extends BaseActivity {
     }
 
     private void deleteStatus(final Status s) {
+        if (deleting || s == null) return;
+        deleting = true;
         Task.run(new Task.Work<Boolean>() {
             public Boolean run() throws Exception {
                 JSONObject a = new JSONObject();
@@ -415,19 +561,26 @@ public class StatusViewerActivity extends BaseActivity {
             }
         }, new Task.Done<Boolean>() {
             public void onSuccess(Boolean ok) {
+                deleting = false;
                 if (isFinishing()) return;
                 StatusStore.deleteLocal(StatusViewerActivity.this, s.id);
-                items.remove(index);
+                // Remove this exact status, not whatever happens to be at the old index now.
+                int pos = items.indexOf(s);
+                if (pos < 0) return;
+                boolean showingDeleted = index == pos;
+                items.remove(pos);
                 if (items.isEmpty()) {
                     finish();
-                } else {
-                    if (index >= items.size()) index = items.size() - 1;
-                    showCurrent();
+                    return;
                 }
+                if (showingDeleted) index = Math.min(pos, items.size() - 1);
+                else if (index > pos) index--;
+                showCurrent();
             }
 
             public void onError(String message) {
-                toast(Errors.friendly(new Exception(message)));
+                deleting = false;
+                if (!isFinishing()) toast(Errors.friendly(new Exception(message)));
             }
         });
     }
@@ -450,22 +603,74 @@ public class StatusViewerActivity extends BaseActivity {
         }
     }
 
+    private boolean pointIn(View v, float x, float y) {
+        if (v == null || v.getVisibility() != View.VISIBLE || root == null) return false;
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        int[] rootLoc = new int[2];
+        root.getLocationInWindow(rootLoc);
+        float left = loc[0] - rootLoc[0];
+        float top = loc[1] - rootLoc[1];
+        return x >= left && x <= left + v.getWidth() && y >= top && y <= top + v.getHeight();
+    }
+
+    private boolean isOnContent(float x, float y) {
+        // Header buttons (Seen, Delete, Close) and the Reply button keep their own clicks.
+        return !pointIn(topBar, x, y) && !pointIn(btnReply, x, y);
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (ev.getAction() == MotionEvent.ACTION_UP && videoView == null) {
-            int w = root.getWidth();
-            if (w > 0) {
-                if (ev.getX() > w * 0.66f) next();
-                else if (ev.getX() < w * 0.34f) previous();
+        int action = ev.getAction();
+        if (action == MotionEvent.ACTION_DOWN) {
+            downX = ev.getX();
+            downY = ev.getY();
+            downOnContent = isOnContent(downX, downY);
+        } else if (action == MotionEvent.ACTION_UP) {
+            if (downOnContent && isOnContent(ev.getX(), ev.getY())) {
+                float slop = 24 * getResources().getDisplayMetrics().density;
+                if (Math.abs(ev.getX() - downX) < slop && Math.abs(ev.getY() - downY) < slop) {
+                    int w = root.getWidth();
+                    if (w > 0) {
+                        if (ev.getX() > w * 0.66f) {
+                            next();
+                            return true;
+                        } else if (ev.getX() < w * 0.34f) {
+                            previous();
+                            return true;
+                        }
+                    }
+                }
             }
+            downOnContent = false;
+        } else if (action == MotionEvent.ACTION_CANCEL) {
+            downOnContent = false;
         }
         return super.dispatchTouchEvent(ev);
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (paused) {
+            paused = false;
+            // Returning from the chat opened by Reply: start the current status again.
+            if (!items.isEmpty()) showCurrent();
+        }
+    }
+
+    @Override
     protected void onPause() {
+        paused = true;
+        cancelAuto();
         stopVideo();
         super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        cancelAuto();
+        super.onDestroy();
     }
 
     @Override

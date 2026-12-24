@@ -72,11 +72,13 @@ namespace Vynk.Windows.Pages
             if (index == 0)
             {
                 AppBarButtons.Children.Add(MakeCircleButton("\uE710", "New chat", (s, e) => Nav.Go(typeof(NewChatPage))));
+                AppBarButtons.Children.Add(MakeCircleButton("\uE716", "New group", (s, e) => Nav.Go(typeof(NewGroupPage))));
                 AppBarButtons.Children.Add(MakeCircleButton("\uE895", "Sync now", (s, e) => SyncService.RequestSync()));
             }
             else if (index == 1)
             {
                 AppBarButtons.Children.Add(MakeCircleButton("\uE721", "Find people", (s, e) => Nav.Go(typeof(NewChatPage))));
+                AppBarButtons.Children.Add(MakeCircleButton("\uE716", "New group", (s, e) => Nav.Go(typeof(NewGroupPage))));
                 AppBarButtons.Children.Add(MakeCircleButton("\uE895", "Sync now", (s, e) => SyncService.RequestSync()));
             }
             else if (index == 2)

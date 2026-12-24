@@ -46,6 +46,8 @@ public class StatusPanel extends MainPanel {
     private ListView list;
     private StatusAdapter adapter;
     private boolean loading;
+    /** A refresh was asked for while a server load was still running. */
+    private boolean reloadPending;
 
     public StatusPanel(BaseActivity activity, Palette colors) {
         super(activity, colors);
@@ -144,6 +146,12 @@ public class StatusPanel extends MainPanel {
         String myId = AuthManager.get().userId();
         String myName = own == null ? "You" : own.nameOrUsername();
         myAvatar.setAvatar(own == null ? null : own.avatarUrl, myName, false, colors);
+        updateMySubtitle();
+        rebuildFromCache();
+        loadFromServer();
+    }
+
+    private void updateMySubtitle() {
         List<Status> mine = ownStatuses();
         if (mine.isEmpty()) {
             mySub.setText("Tap to add a status update");
@@ -153,8 +161,6 @@ public class StatusPanel extends MainPanel {
             mySub.setText(mine.size() + (mine.size() == 1 ? " update" : " updates") + " · " + TimeUtils.timeAgo(last.createdAt) + " · Tap to view");
             mySub.setTextColor(colors.primary);
         }
-        rebuildFromCache();
-        loadFromServer();
     }
 
     private void rebuildFromCache() {
@@ -185,12 +191,26 @@ public class StatusPanel extends MainPanel {
             groups.add(g);
             if (ProfileStore.get(activity, g.userId) == null) ProfileStore.refreshProfiles(activity, java.util.Collections.singletonList(g.userId));
         }
+        // People with new updates come first, then the most recent update on top.
+        java.util.Collections.sort(groups, new java.util.Comparator<Group>() {
+            public int compare(Group a, Group b) {
+                if (a.allViewed != b.allViewed) return a.allViewed ? 1 : -1;
+                if (a.latest == b.latest) return 0;
+                return a.latest < b.latest ? 1 : -1;
+            }
+        });
         adapter.setItems(groups);
         empty.setVisibility(groups.isEmpty() ? View.VISIBLE : View.GONE);
+        empty.setText(ownStatuses().isEmpty()
+                ? "No status updates from your contacts yet.\nShare a text, photo or video that disappears after 24 hours."
+                : "No status updates from your contacts yet.\nTap My status above to see or delete your update.");
     }
 
     private void loadFromServer() {
-        if (loading) return;
+        if (loading) {
+            reloadPending = true;
+            return;
+        }
         loading = true;
         final String myId = AuthManager.get().userId();
         if (myId == null) {
@@ -226,17 +246,20 @@ public class StatusPanel extends MainPanel {
             public void onSuccess(Boolean ok) {
                 loading = false;
                 if (activity.isFinishing() || !isBuilt()) return;
-                List<Status> mine = ownStatuses();
-                if (!mine.isEmpty()) {
-                    Status last = mine.get(mine.size() - 1);
-                    mySub.setText(mine.size() + (mine.size() == 1 ? " update" : " updates") + " · " + TimeUtils.timeAgo(last.createdAt) + " · Tap to view");
-                    mySub.setTextColor(colors.primary);
-                }
+                updateMySubtitle();
                 rebuildFromCache();
+                if (reloadPending) {
+                    reloadPending = false;
+                    loadFromServer();
+                }
             }
 
             public void onError(String message) {
                 loading = false;
+                if (reloadPending && !activity.isFinishing() && isBuilt()) {
+                    reloadPending = false;
+                    loadFromServer();
+                }
             }
         });
     }

@@ -22,16 +22,30 @@
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="20,12,20,28" MaxWidth="440" HorizontalAlignment="Stretch">
-                <TextBlock Text="status text" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,0,0,4" />
-                <TextBox x:Name="TextBox" PlaceholderText="What is on your mind?" MaxLength="280" AcceptsReturn="True"
+                <TextBlock x:Name="InputLabel" Text="status text" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,0,0,4" />
+                <TextBox x:Name="TextBox" PlaceholderText="What is on your mind?" MaxLength="700" AcceptsReturn="True"
                          TextWrapping="Wrap" Height="120" TextChanged="Text_Changed" />
 
-                <TextBlock Text="background" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,16,0,6" />
+                <StackPanel Orientation="Horizontal" Margin="2,10,0,0">
+                    <Button x:Name="PhotoButton" Click="Photo_Click" Padding="12,8">
+                        <TextBlock Text="add photo" FontSize="14" />
+                    </Button>
+                    <Button x:Name="RemovePhotoButton" Click="RemovePhoto_Click" Padding="12,8" Margin="8,0,0,0" Visibility="Collapsed">
+                        <TextBlock Text="remove photo" FontSize="14" />
+                    </Button>
+                    <TextBlock x:Name="CounterText" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}"
+                               VerticalAlignment="Center" Margin="10,0,0,0" />
+                </StackPanel>
+
+                <TextBlock x:Name="ColorsLabel" Text="background" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,16,0,6" />
                 <StackPanel x:Name="ColorsPanel" Orientation="Horizontal" Margin="2,0,0,0" />
 
-                <Border x:Name="PreviewBorder" CornerRadius="10" Height="220" Margin="0,18,0,0" Padding="18" Background="#FF176BFF">
-                    <TextBlock x:Name="PreviewText" FontSize="26" FontWeight="Light" Foreground="White" TextWrapping="Wrap"
-                               TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border x:Name="PreviewBorder" CornerRadius="10" Height="240" Margin="0,18,0,0" Padding="18" Background="#FF176BFF">
+                    <Grid>
+                        <TextBlock x:Name="PreviewText" FontSize="26" FontWeight="Light" Foreground="White" TextWrapping="Wrap"
+                                   TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Image x:Name="PreviewPhoto" Stretch="Uniform" Visibility="Collapsed" />
+                    </Grid>
                 </Border>
                 <TextBlock Text="Your status is visible to your contacts for 24 hours." FontSize="12"
                            Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="2,10,0,0" />

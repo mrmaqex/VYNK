@@ -98,12 +98,76 @@ namespace Vynk.Windows.Services
 
         public static async Task UploadMediaAsync(string path, byte[] bytes, string contentType)
         {
+            await UploadMediaAsync("media", path, bytes, contentType);
+        }
+
+        public static async Task UploadMediaAsync(string bucket, string path, byte[] bytes, string contentType)
+        {
             // x-upsert lets a retry replace the same file; 409 also means the file is already there.
             Dictionary<string, string> headers = new Dictionary<string, string>();
             headers["x-upsert"] = "true";
-            ApiResponse r = await SupabaseClient.SendAsync(HttpMethod.Post, "/storage/v1/object/media/" + path, null, true,
+            ApiResponse r = await SupabaseClient.SendAsync(HttpMethod.Post, "/storage/v1/object/" + bucket + "/" + path, null, true,
                 bytes, string.IsNullOrEmpty(contentType) ? "application/octet-stream" : contentType, headers: headers);
             if (!r.Ok && r.Code != 409) throw new VynkException(ApiErrors.From(r));
+        }
+
+        /// <summary>Edits the text of one of my messages.</summary>
+        public static async Task<JsonObject> EditMessageAsync(string messageId, string body)
+        {
+            JsonObject a = new JsonObject();
+            a["p_message"] = JsonValue.CreateStringValue(messageId);
+            a["p_body"] = JsonValue.CreateStringValue(body);
+            a["p_delete"] = JsonValue.CreateBooleanValue(false);
+            return await RpcObjectAsync("update_message", a);
+        }
+
+        /// <summary>Deletes one of my messages for everyone in the chat.</summary>
+        public static async Task<JsonObject> DeleteMessageAsync(string messageId)
+        {
+            JsonObject a = new JsonObject();
+            a["p_message"] = JsonValue.CreateStringValue(messageId);
+            a["p_delete"] = JsonValue.CreateBooleanValue(true);
+            return await RpcObjectAsync("update_message", a);
+        }
+
+        /// <summary>Creates a group conversation and returns its id.</summary>
+        public static async Task<string> CreateGroupAsync(string name, IEnumerable<string> memberIds)
+        {
+            JsonObject a = new JsonObject();
+            a["p_name"] = JsonValue.CreateStringValue(name);
+            JsonArray ids = new JsonArray();
+            if (memberIds != null)
+            {
+                foreach (string id in memberIds)
+                {
+                    if (!string.IsNullOrEmpty(id)) ids.Add(JsonValue.CreateStringValue(id));
+                }
+            }
+            a["p_member_ids"] = ids;
+            return await RpcStringAsync("create_group", a);
+        }
+
+        /// <summary>Saves my display name, bio and (optional) new avatar path.</summary>
+        public static async Task<JsonObject> UpdateMyProfileAsync(string displayName, string bio, string avatarPath)
+        {
+            JsonObject a = new JsonObject();
+            a["p_display_name"] = JsonValue.CreateStringValue(displayName ?? "");
+            a["p_bio"] = JsonValue.CreateStringValue(bio ?? "");
+            if (!string.IsNullOrEmpty(avatarPath)) a["p_avatar_url"] = JsonValue.CreateStringValue(avatarPath);
+            return await RpcObjectAsync("update_my_profile", a);
+        }
+
+        /// <summary>Creates a photo status. The photo must already be uploaded to the statuses bucket.</summary>
+        public static async Task<JsonObject> CreatePhotoStatusAsync(string mediaPath, string mime, string caption)
+        {
+            JsonObject a = new JsonObject();
+            a["p_kind"] = JsonValue.CreateStringValue("image");
+            a["p_media_path"] = JsonValue.CreateStringValue(mediaPath);
+            a["p_media_mime"] = JsonValue.CreateStringValue(mime);
+            a["p_background"] = JsonValue.CreateStringValue("#176BFF");
+            a["p_privacy"] = JsonValue.CreateStringValue("contacts");
+            if (!string.IsNullOrEmpty(caption)) a["p_caption"] = JsonValue.CreateStringValue(caption);
+            return await RpcObjectAsync("create_status", a);
         }
 
         public static async Task<byte[]> DownloadMediaAsync(string bucket, string path)

@@ -115,11 +115,23 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="Pages\EditProfilePage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Pages\ForwardPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Pages\LoginPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Pages\NewChatPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Pages\NewGroupPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -170,11 +182,20 @@
     <Compile Include="Pages\ChatPage.xaml.cs">
       <DependentUpon>ChatPage.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Pages\EditProfilePage.xaml.cs">
+      <DependentUpon>EditProfilePage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Pages\ForwardPage.xaml.cs">
+      <DependentUpon>ForwardPage.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Pages\LoginPage.xaml.cs">
       <DependentUpon>LoginPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Pages\NewChatPage.xaml.cs">
       <DependentUpon>NewChatPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Pages\NewGroupPage.xaml.cs">
+      <DependentUpon>NewGroupPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Pages\ProfilePage.xaml.cs">
       <DependentUpon>ProfilePage.xaml</DependentUpon>
@@ -219,6 +240,7 @@
     <Compile Include="Services\AppState.cs" />
     <Compile Include="Services\AuthService.cs" />
     <Compile Include="Services\MediaCache.cs" />
+    <Compile Include="Services\Outbox.cs" />
     <Compile Include="Services\SupabaseClient.cs" />
     <Compile Include="Services\SyncService.cs" />
     <Compile Include="Services\VoiceRecorder.cs" />

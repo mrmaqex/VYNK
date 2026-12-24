@@ -198,6 +198,8 @@ namespace Vynk.Windows.ViewModels
         public string SenderId;
         public string Kind = "text";
         public string Body;
+        public string ReplyToId;
+        public DateTimeOffset EditedAt = DateTimeOffset.MinValue;
         public string MediaPath;
         public string MediaMime;
         public string MediaName;
@@ -251,6 +253,38 @@ namespace Vynk.Windows.ViewModels
         public long VoiceDurMs;
 
         private bool _isSelf;
+        private string _replyPreview = "";
+
+        /// <summary>Sets the quoted line shown above a reply ('Alice: hello').</summary>
+        public void SetReply(string author, string snippet)
+        {
+            string text;
+            if (string.IsNullOrEmpty(author) && string.IsNullOrEmpty(snippet)) text = "";
+            else if (string.IsNullOrEmpty(snippet)) text = author;
+            else if (string.IsNullOrEmpty(author)) text = snippet;
+            else text = author + ": " + snippet;
+            text = (text ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+            if (text.Length > 140) text = text.Substring(0, 139) + "\u2026";
+            if (text == _replyPreview) return;
+            _replyPreview = text;
+            Notify("ReplyPreview");
+            Notify("ReplyVisibility");
+        }
+
+        public string ReplyPreview
+        {
+            get { return _replyPreview; }
+        }
+
+        public global::Windows.UI.Xaml.Visibility ReplyVisibility
+        {
+            get
+            {
+                return (!IsDeleted && !IsSystem && !string.IsNullOrEmpty(ReplyToId) && _replyPreview.Length > 0)
+                    ? global::Windows.UI.Xaml.Visibility.Visible
+                    : global::Windows.UI.Xaml.Visibility.Collapsed;
+            }
+        }
 
         private void Notify(string name)
         {
@@ -281,6 +315,8 @@ namespace Vynk.Windows.ViewModels
             Notify("TickText");
             Notify("SenderVisibility");
             Notify("SenderName");
+            Notify("ReplyPreview");
+            Notify("ReplyVisibility");
             Notify("ErrorVisibility");
             Notify("ErrorText");
             Notify("SystemVisibility");
@@ -303,6 +339,8 @@ namespace Vynk.Windows.ViewModels
             v.SenderId = m.SenderId;
             v.Kind = string.IsNullOrEmpty(m.Kind) ? "text" : m.Kind;
             v.Body = m.Body;
+            v.ReplyToId = m.ReplyToId;
+            v.EditedAt = m.EditedAt;
             v.MediaPath = m.MediaPath;
             v.MediaMime = m.MediaMime;
             v.MediaName = m.MediaName;
@@ -342,6 +380,8 @@ namespace Vynk.Windows.ViewModels
             if (!string.IsNullOrEmpty(myId)) _isSelf = m.SenderId == myId;
             Kind = string.IsNullOrEmpty(m.Kind) ? "text" : m.Kind;
             Body = m.Body;
+            ReplyToId = m.ReplyToId;
+            EditedAt = m.EditedAt;
             MediaPath = m.MediaPath;
             MediaMime = m.MediaMime;
             MediaName = m.MediaName;
@@ -594,7 +634,9 @@ namespace Vynk.Windows.ViewModels
             get
             {
                 if (Status == "pending") return "Sending...";
-                return CreatedAt > DateTimeOffset.MinValue.AddYears(1) ? CreatedAt.ToLocalTime().ToString("HH:mm") : "";
+                string t = CreatedAt > DateTimeOffset.MinValue.AddYears(1) ? CreatedAt.ToLocalTime().ToString("HH:mm") : "";
+                if (EditedAt > DateTimeOffset.MinValue.AddYears(1) && t.Length > 0) t += " \u00b7 edited";
+                return t;
             }
         }
 

@@ -2,6 +2,8 @@ package com.vynk.app.media;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -83,8 +85,18 @@ public final class MediaCompressor {
 
     /** Compresses an image to JPEG, shrinking quality until it fits under maxBytes when possible. */
     public static byte[] compressToJpeg(byte[] data, int maxDim, int quality, int maxBytes) {
+        return compressToJpeg(data, maxDim, quality, maxBytes, null);
+    }
+
+    /**
+     * Same as compressToJpeg, but also applies the camera rotation stored in the EXIF header of
+     * the original file at exifPath. Gallery photos from phone cameras often carry this tag, so
+     * without it a portrait photo would be saved and shown lying on its side.
+     */
+    public static byte[] compressToJpeg(byte[] data, int maxDim, int quality, int maxBytes, String exifPath) {
         Bitmap bmp = decodeScaled(data, maxDim);
         if (bmp == null) return null;
+        bmp = applyExifRotation(bmp, exifPath);
         try {
             int q = quality;
             byte[] out = encode(bmp, q);
@@ -123,5 +135,38 @@ public final class MediaCompressor {
     public static byte[] compressChatImage(byte[] data) {
         byte[] out = compressToJpeg(data, 1280, 80, MAX_IMAGE_BYTES);
         return out != null ? out : data;
+    }
+
+    public static byte[] compressChatImage(byte[] data, String exifPath) {
+        byte[] out = compressToJpeg(data, 1280, 80, MAX_IMAGE_BYTES, exifPath);
+        return out != null ? out : data;
+    }
+
+    private static Bitmap applyExifRotation(Bitmap bmp, String path) {
+        if (bmp == null || path == null || path.length() == 0) return bmp;
+        Matrix m = new Matrix();
+        try {
+            ExifInterface exif = new ExifInterface(path);
+            int o = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            if (o == ExifInterface.ORIENTATION_ROTATE_90) m.postRotate(90);
+            else if (o == ExifInterface.ORIENTATION_ROTATE_180) m.postRotate(180);
+            else if (o == ExifInterface.ORIENTATION_ROTATE_270) m.postRotate(270);
+            else if (o == ExifInterface.ORIENTATION_FLIP_HORIZONTAL) m.postScale(-1f, 1f);
+            else if (o == ExifInterface.ORIENTATION_FLIP_VERTICAL) m.postScale(1f, -1f);
+            else if (o == ExifInterface.ORIENTATION_TRANSPOSE) m.setValues(new float[]{0f, 1f, 0f, 1f, 0f, 0f, 0f, 0f, 1f});
+            else if (o == ExifInterface.ORIENTATION_TRANSVERSE) m.setValues(new float[]{0f, -1f, 0f, -1f, 0f, 0f, 0f, 0f, 1f});
+            else return bmp;
+        } catch (Throwable t) {
+            return bmp;
+        }
+        try {
+            Bitmap rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
+            if (rotated != null && rotated != bmp) {
+                bmp.recycle();
+                return rotated;
+            }
+        } catch (Throwable ignored) {
+        }
+        return bmp;
     }
 }

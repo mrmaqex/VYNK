@@ -17,6 +17,7 @@
                     <TextBlock x:Name="MeEmail" FontSize="12" Foreground="{ThemeResource VynkSubtleBrush}" TextTrimming="CharacterEllipsis" MaxLines="1" Margin="0,2,0,0" />
                 </StackPanel>
             </Grid>
+            <Button Content="edit profile" Click="EditProfile_Click" HorizontalAlignment="Left" Padding="14,8" Margin="0,0,0,16" />
 
             <TextBlock Text="SYNC" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="0,0,0,6" />
             <Border Background="{ThemeResource VynkPanelBrush}" CornerRadius="6" Padding="14,12" Margin="0,0,0,18">
@@ -38,9 +39,9 @@
             <Border Background="{ThemeResource VynkPanelBrush}" CornerRadius="6" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="VYNK 0.1.0 for Windows 10 Mobile" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
-                    <TextBlock Text="Chats, photos, voice notes and 24-hour status updates. Uses your phone theme and accent colour."
+                    <TextBlock Text="Chats, groups, photos, voice notes, 24-hour status updates, profiles and an offline outbox. Uses your phone theme and accent colour."
                                FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                    <TextBlock Text="Not in this version: voice and video calls, group creation, in-app video playback, and message history before this session."
+                    <TextBlock Text="Not in this version: voice and video calls, in-app video playback and background notifications."
                                FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                 </StackPanel>
             </Border>

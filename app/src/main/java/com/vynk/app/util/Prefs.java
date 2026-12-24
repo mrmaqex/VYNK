@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 public final class Prefs {
     private static final String SETTINGS = "vynk_prefs";
     private static final String SESSION = "vynk_session";
+    private static final String DRAFTS = "vynk_drafts";
 
     public static final String KEY_THEME = "theme";
     public static final String KEY_WALLPAPER = "wallpaper";
@@ -90,5 +91,24 @@ public final class Prefs {
 
     public static void clearSession(Context c) {
         session(c).edit().clear().commit();
+    }
+
+    /** Unsent text per conversation, kept when the user leaves a chat. */
+    public static String getDraft(Context c, String conversationId) {
+        if (conversationId == null || conversationId.length() == 0) return "";
+        String d = drafts(c).getString("d_" + conversationId, "");
+        return d == null ? "" : d;
+    }
+
+    public static void setDraft(Context c, String conversationId, String text) {
+        if (conversationId == null || conversationId.length() == 0) return;
+        SharedPreferences.Editor e = drafts(c).edit();
+        if (text == null || text.length() == 0) e.remove("d_" + conversationId);
+        else e.putString("d_" + conversationId, text);
+        e.commit();
+    }
+
+    private static SharedPreferences drafts(Context c) {
+        return c.getApplicationContext().getSharedPreferences(DRAFTS, Context.MODE_PRIVATE);
     }
 }

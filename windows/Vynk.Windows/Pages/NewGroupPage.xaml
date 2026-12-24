@@ -1,0 +1,74 @@
+<Page
+    x:Class="Vynk.Windows.Pages.NewGroupPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Vynk.Windows.Controls">
+    <Grid Background="{ThemeResource VynkBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="8,8,12,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Style="{StaticResource CircleButtonStyle}" Click="Back_Click" ToolTipService.ToolTip="Back">
+                <FontIcon Glyph="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
+            </Button>
+            <TextBlock Grid.Column="1" Text="new group" FontSize="24" FontWeight="Light" Foreground="{ThemeResource VynkForegroundBrush}"
+                       VerticalAlignment="Center" Margin="10,0,0,0" />
+        </Grid>
+
+        <TextBox x:Name="NameBox" Grid.Row="1" Margin="14,12,14,4" PlaceholderText="Group name" MaxLength="60" />
+
+        <StackPanel Grid.Row="2" Margin="14,6,14,0">
+            <TextBlock Text="tap people to add them, then create the group" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock x:Name="ErrorText" FontSize="13" Foreground="{ThemeResource VynkErrorBrush}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <ListView x:Name="ContactsList" Grid.Row="3" SelectionMode="Multiple" Margin="0,4,0,0" ShowsScrollingPlaceholders="False">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="12,8" />
+                    <Setter Property="MinHeight" Value="48" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <controls:AvatarControl Grid.Column="0" DisplayName="{Binding Name}" AvatarPath="{Binding AvatarUrl}" Size="44" Margin="0,0,12,0" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}"
+                                       TextTrimming="CharacterEllipsis" MaxLines="1" />
+                            <TextBlock Text="{Binding Handle}" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <TextBlock x:Name="EmptyText" Grid.Row="3" Text="No contacts yet. Open a profile and add the person as a contact first." FontSize="14"
+                   Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center"
+                   HorizontalAlignment="Center" VerticalAlignment="Top" Margin="24,28,24,0" Visibility="Collapsed" />
+
+        <Border Grid.Row="4" Background="{ThemeResource VynkBarBrush}" BorderBrush="{ThemeResource VynkDividerBrush}" BorderThickness="0,1,0,0" Padding="12,8,12,10">
+            <StackPanel>
+                <Button x:Name="CreateButton" Style="{StaticResource AccentButtonStyle}" Click="Create_Click">
+                    <TextBlock Text="create group" FontSize="16" />
+                </Button>
+                <ProgressBar x:Name="Busy" IsIndeterminate="True" Visibility="Collapsed" Margin="0,8,0,0" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Page>

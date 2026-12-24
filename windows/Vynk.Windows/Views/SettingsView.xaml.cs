@@ -66,6 +66,11 @@ namespace Vynk.Windows.Views
             SyncErrorText.Visibility = string.IsNullOrEmpty(err) ? Visibility.Collapsed : Visibility.Visible;
         }
 
+        private void EditProfile_Click(object sender, RoutedEventArgs e)
+        {
+            Nav.Go(typeof(EditProfilePage));
+        }
+
         private async void SyncNow_Click(object sender, RoutedEventArgs e)
         {
             SyncText.Text = "Syncing...";

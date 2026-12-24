@@ -13,6 +13,7 @@ namespace Vynk.Windows.Models
         public string SenderId;
         public string Kind = "text";
         public string Body;
+        public string ReplyToId;
         public string MediaPath;
         public string MediaMime;
         public string MediaName;
@@ -48,6 +49,7 @@ namespace Vynk.Windows.Models
             m.SenderId = JsonX.Str(o, "sender_id");
             m.Kind = JsonX.Str(o, "kind", "text");
             m.Body = JsonX.Str(o, "body");
+            m.ReplyToId = JsonX.Str(o, "reply_to_id");
             m.MediaPath = JsonX.Str(o, "media_path");
             m.MediaMime = JsonX.Str(o, "media_mime");
             m.MediaName = JsonX.Str(o, "media_name");
