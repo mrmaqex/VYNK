@@ -22,6 +22,11 @@ namespace Vynk.Windows.Pages
             base.OnNavigatedTo(e);
             SyncService.Start();
             BuildAppBar();
+            // Coming back from the status composer or viewer: show the new or viewed statuses.
+            if (RootPivot != null && RootPivot.SelectedIndex == 2 && StatusView != null)
+            {
+                var ignore = StatusView.RefreshAsync();
+            }
         }
 
         public bool OnBackPressed()

@@ -16,6 +16,7 @@ namespace Vynk.Windows.Views
     public partial class StatusView : UserControl
     {
         private bool _loading;
+        private bool _reload;
 
         public StatusView()
         {
@@ -25,23 +26,27 @@ namespace Vynk.Windows.Views
 
         private async void OnLoaded(object sender, RoutedEventArgs e)
         {
-            Profile own = SyncService.OwnProfile;
-            if (own != null)
-            {
-                MyAvatar.DisplayName = own.Name;
-                MyAvatar.AvatarPath = own.AvatarUrl;
-                MyName.Text = own.Name;
-            }
             await RefreshAsync();
         }
 
         public async Task RefreshAsync()
         {
-            if (_loading) return;
+            if (_loading)
+            {
+                _reload = true;
+                return;
+            }
             _loading = true;
             try
             {
                 Profile own = SyncService.OwnProfile;
+                if (own != null)
+                {
+                    // Refresh the header each time: the name or photo may have changed on another device.
+                    MyAvatar.DisplayName = own.Name;
+                    MyAvatar.AvatarPath = own.AvatarUrl;
+                    MyName.Text = own.Name;
+                }
                 string myId = own != null ? own.Id : (AppState.Session != null ? AppState.Session.UserId : null);
                 JsonArray statuses = await VynkService.GetStatusesAsync();
                 HashSet<string> seen = new HashSet<string>();
@@ -120,16 +125,31 @@ namespace Vynk.Windows.Views
 
                 List.ItemsSource = rows;
                 bool empty = rows.Count == 0;
+                EmptyText.Text = "no status updates yet";
                 EmptyText.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
                 List.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
             }
             catch
             {
                 // Keep whatever is already shown when offline.
+                if (List.ItemsSource == null)
+                {
+                    EmptyText.Text = "Could not load status updates. Check your connection and try again.";
+                    EmptyText.TextWrapping = TextWrapping.Wrap;
+                    EmptyText.TextAlignment = TextAlignment.Center;
+                    EmptyText.Margin = new Thickness(24, 0, 24, 0);
+                    EmptyText.Visibility = Visibility.Visible;
+                    List.Visibility = Visibility.Collapsed;
+                }
             }
             finally
             {
                 _loading = false;
+                if (_reload)
+                {
+                    _reload = false;
+                    var ignore = RefreshAsync();
+                }
             }
         }
 

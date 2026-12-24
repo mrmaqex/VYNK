@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading.Tasks;
 using Vynk.Windows.Common;
 using Vynk.Windows.Models;
@@ -54,11 +55,17 @@ namespace Vynk.Windows.Pages
         private DateTimeOffset _lastTypingSent = DateTimeOffset.MinValue;
         private bool _typingActive;
         private string _typingLine = "";
+        private DispatcherTimer _typingIdle;
 
         // recording
         private VoiceRecorder _recorder;
         private Stopwatch _recordWatch;
         private bool _recording;
+        private bool _startingRecord;
+        private DispatcherTimer _recordTimer;
+
+        // photo picker
+        private bool _pickingPhoto;
 
         // voice playback
         private MessageVM _playingVm;
@@ -146,8 +153,9 @@ namespace Vynk.Windows.Pages
         {
             if (string.IsNullOrEmpty(_convId)) return;
             if (string.IsNullOrEmpty(_myId)) _myId = CurrentUserId();
-            MergeServerMessages(scrollToEnd);
+            // Header first: it sets _isGroup, which decides if sender names are shown.
             UpdateHeader();
+            MergeServerMessages(scrollToEnd);
             UpdateTypingLine();
             UpdateOlderButton();
             AckIfNeeded();
@@ -156,6 +164,7 @@ namespace Vynk.Windows.Pages
         private static bool Differs(MessageVM v, ChatMessage m)
         {
             return v.Status != "sent" || v.IsDeleted != m.IsDeleted || v.Body != m.Body ||
+                   v.SenderId != m.SenderId ||
                    v.ReceiptDelivered != m.ReceiptDelivered || v.ReceiptRead != m.ReceiptRead ||
                    v.CreatedAt != m.CreatedAt || v.MediaDurationMs != m.MediaDurationMs ||
                    v.Kind != m.Kind || v.MediaPath != m.MediaPath;
@@ -164,13 +173,14 @@ namespace Vynk.Windows.Pages
         private void MergeServerMessages(bool scrollToEnd)
         {
             List<ChatMessage> server = SyncService.GetMessages(_convId);
+            bool nearBottom = IsNearBottom();
             bool inserted = false;
             foreach (ChatMessage m in server)
             {
                 MessageVM vm;
                 if (_byId.TryGetValue(m.Id, out vm))
                 {
-                    if (Differs(vm, m)) vm.ApplyServer(m);
+                    if (Differs(vm, m)) vm.ApplyServer(m, _myId);
                 }
                 else
                 {
@@ -188,7 +198,7 @@ namespace Vynk.Windows.Pages
                     }
                     if (pending != null)
                     {
-                        pending.ApplyServer(m);
+                        pending.ApplyServer(m, _myId);
                         pending.SenderName = SenderNameFor(pending);
                         _byId[m.Id] = pending;
                         _local.Remove(pending);
@@ -210,7 +220,9 @@ namespace Vynk.Windows.Pages
                 string name = SenderNameFor(v);
                 if (name != v.SenderName) v.SenderName = name;
             }
-            if (inserted || scrollToEnd) ScrollToBottom();
+            // Scroll for a new message only when the view is near the bottom, or when asked.
+            // Loading older messages must not jump back to the end.
+            if (scrollToEnd || (inserted && !_loadingOlder && nearBottom)) ScrollToBottom();
         }
 
         private void InsertSorted(MessageVM vm, DateTimeOffset createdAt)
@@ -241,11 +253,40 @@ namespace Vynk.Windows.Pages
             });
         }
 
+        private static T FindChild<T>(DependencyObject parent) where T : DependencyObject
+        {
+            if (parent == null) return null;
+            int count = VisualTreeHelper.GetChildrenCount(parent);
+            for (int i = 0; i < count; i++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(parent, i);
+                T match = child as T;
+                if (match != null) return match;
+                T deeper = FindChild<T>(child);
+                if (deeper != null) return deeper;
+            }
+            return null;
+        }
+
+        private bool IsNearBottom()
+        {
+            try
+            {
+                ScrollViewer sv = FindChild<ScrollViewer>(MessagesList);
+                if (sv == null || sv.ScrollableHeight <= 0) return true;
+                return sv.ScrollableHeight - sv.VerticalOffset < 120;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
         private string SenderNameFor(MessageVM vm)
         {
             if (vm == null || vm.IsSelf || vm.IsSystem || !_isGroup) return "";
             Profile p = SyncService.GetProfile(vm.SenderId);
-            return p != null ? p.Name : "";
+            return p != null ? p.Name : (string.IsNullOrEmpty(vm.SenderId) ? "" : "Vynk user");
         }
 
         private void UpdateHeader()
@@ -359,7 +400,9 @@ namespace Vynk.Windows.Pages
         private void AckIfNeeded()
         {
             int count = SyncService.GetMessages(_convId).Count;
-            if (count == _lastAckCount) return;
+            Conversation conv = SyncService.GetConversation(_convId);
+            bool hasUnread = conv != null && (conv.UnreadCount > 0 || conv.MarkedUnread);
+            if (count == _lastAckCount && !hasUnread) return;
             _lastAckCount = count;
             SyncService.ClearUnreadLocal(_convId);
             var ignore = AckAsync();
@@ -410,8 +453,14 @@ namespace Vynk.Windows.Pages
             UpdateComposerState();
             if (_recording) return;
             string text = (InputBox.Text ?? "").Trim();
-            if (text.Length > 0) TypingPing();
+            if (text.Length > 0) TouchTyping();
             else StopTyping();
+        }
+
+        private void Input_GotFocus(object sender, RoutedEventArgs e)
+        {
+            // Keep the newest messages in view when the keyboard opens.
+            ScrollToBottom();
         }
 
         private async void Input_KeyDown(object sender, KeyRoutedEventArgs e)
@@ -428,6 +477,21 @@ namespace Vynk.Windows.Pages
             await SendTextAsync();
         }
 
+        /// <summary>New bubble that belongs to me from the first moment, so it shows on the right side.</summary>
+        private MessageVM NewLocalMessage(string kind)
+        {
+            MessageVM vm = new MessageVM();
+            vm.ClientUuid = Guid.NewGuid().ToString();
+            vm.ConversationId = _convId;
+            vm.SenderId = _myId;
+            vm.Kind = kind;
+            vm.Status = "pending";
+            vm.CreatedAt = DateTimeOffset.UtcNow;
+            vm.SetSelf(vm.SenderId == _myId);
+            vm.SenderName = SenderNameFor(vm);
+            return vm;
+        }
+
         private async Task SendTextAsync()
         {
             if (_recording || string.IsNullOrEmpty(_convId) || string.IsNullOrEmpty(_myId)) return;
@@ -435,15 +499,8 @@ namespace Vynk.Windows.Pages
             if (text.Length == 0) return;
             InputBox.Text = "";
             StopTyping();
-            MessageVM vm = new MessageVM();
-            vm.ClientUuid = Guid.NewGuid().ToString();
-            vm.ConversationId = _convId;
-            vm.SenderId = _myId;
-            vm.Kind = "text";
+            MessageVM vm = NewLocalMessage("text");
             vm.Body = text;
-            vm.Status = "pending";
-            vm.CreatedAt = DateTimeOffset.UtcNow;
-            vm.SenderName = SenderNameFor(vm);
             _local.Add(vm);
             InsertSorted(vm, vm.CreatedAt);
             ScrollToBottom();
@@ -492,7 +549,7 @@ namespace Vynk.Windows.Pages
                 vm.MediaName = mediaName;
                 vm.MediaSize = mediaSize;
                 vm.MediaDurationMs = vm.PendingDurationMs;
-                vm.ApplyServer(m);
+                vm.ApplyServer(m, _myId);
                 vm.SenderName = SenderNameFor(vm);
                 _local.Remove(vm);
                 if (!_byId.ContainsKey(m.Id)) _byId[m.Id] = vm;
@@ -516,7 +573,8 @@ namespace Vynk.Windows.Pages
 
         private async void Photo_Click(object sender, RoutedEventArgs e)
         {
-            if (_recording || string.IsNullOrEmpty(_convId) || string.IsNullOrEmpty(_myId)) return;
+            if (_recording || _pickingPhoto || string.IsNullOrEmpty(_convId) || string.IsNullOrEmpty(_myId)) return;
+            _pickingPhoto = true;
             try
             {
                 FileOpenPicker picker = new FileOpenPicker();
@@ -549,18 +607,28 @@ namespace Vynk.Windows.Pages
                 string mime = ext == ".png" ? "image/png" : ext == ".gif" ? "image/gif" : ext == ".webp" ? "image/webp" : "image/jpeg";
                 string name = "photo_" + DateTimeOffset.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ext;
 
-                MessageVM vm = new MessageVM();
-                vm.ClientUuid = Guid.NewGuid().ToString();
-                vm.ConversationId = _convId;
-                vm.SenderId = _myId;
-                vm.Kind = "image";
-                vm.Status = "pending";
-                vm.CreatedAt = DateTimeOffset.UtcNow;
+                MessageVM vm = NewLocalMessage("image");
                 vm.PendingBytes = bytes;
                 vm.PendingFileName = name;
                 vm.PendingMime = mime;
                 vm.MediaSize = bytes.Length;
-                vm.SenderName = SenderNameFor(vm);
+                // Show the chosen photo right away while it uploads.
+                try
+                {
+                    BitmapImage preview = new BitmapImage();
+                    preview.DecodePixelWidth = 720;
+                    using (InMemoryRandomAccessStream stream = new InMemoryRandomAccessStream())
+                    {
+                        await stream.WriteAsync(bytes.AsBuffer());
+                        stream.Seek(0);
+                        await preview.SetSourceAsync(stream);
+                    }
+                    vm.SetImage(preview);
+                }
+                catch
+                {
+                    // The placeholder stays until the upload finishes.
+                }
                 _local.Add(vm);
                 InsertSorted(vm, vm.CreatedAt);
                 ScrollToBottom();
@@ -569,6 +637,10 @@ namespace Vynk.Windows.Pages
             catch (Exception)
             {
                 await Dialogs.AlertAsync("Photo problem", "The photo could not be read. Try another one.", "ok");
+            }
+            finally
+            {
+                _pickingPhoto = false;
             }
         }
 
@@ -658,7 +730,7 @@ namespace Vynk.Windows.Pages
                 MicButton.Visibility = Visibility.Visible;
                 MicIcon.Glyph = "\uE71A";
                 InputBox.IsEnabled = false;
-                RecordText.Text = "Recording... tap stop to send";
+                RecordText.Text = "Recording... tap the stop button to send";
                 RecordText.Visibility = Visibility.Visible;
             }
             else
@@ -682,22 +754,47 @@ namespace Vynk.Windows.Pages
                 await StopRecordingAndSendAsync();
                 return;
             }
-            await StartRecordingAsync();
+            if (_startingRecord) return;
+            _startingRecord = true;
+            try
+            {
+                await StartRecordingAsync();
+            }
+            finally
+            {
+                _startingRecord = false;
+            }
         }
 
         private async Task StartRecordingAsync()
         {
+            VoiceRecorder r = null;
             try
             {
-                _recorder = new VoiceRecorder();
-                await _recorder.StartAsync();
+                r = new VoiceRecorder();
+                _recorder = r;
+                await r.StartAsync();
+                if (_recorder != r)
+                {
+                    // The page was left or the recording was cancelled while starting.
+                    try { await r.StopAsync(); }
+                    catch { }
+                    return;
+                }
                 _recordWatch = Stopwatch.StartNew();
                 _recording = true;
                 UpdateComposerState();
+                if (_recordTimer == null)
+                {
+                    _recordTimer = new DispatcherTimer();
+                    _recordTimer.Interval = TimeSpan.FromMilliseconds(250);
+                    _recordTimer.Tick += RecordTimer_Tick;
+                }
+                _recordTimer.Start();
             }
             catch
             {
-                _recorder = null;
+                if (_recorder == r) _recorder = null;
                 _recordWatch = null;
                 _recording = false;
                 UpdateComposerState();
@@ -705,8 +802,26 @@ namespace Vynk.Windows.Pages
             }
         }
 
+        private async void RecordTimer_Tick(object sender, object e)
+        {
+            if (!_recording || _recordWatch == null)
+            {
+                if (_recordTimer != null) _recordTimer.Stop();
+                return;
+            }
+            long ms = _recordWatch.ElapsedMilliseconds;
+            RecordText.Text = "Recording " + Format.Clock(ms) + " \u00b7 tap the stop button to send";
+            RecordText.Visibility = Visibility.Visible;
+            if (ms >= 60000)
+            {
+                // One minute is the limit for a voice message.
+                await StopRecordingAndSendAsync();
+            }
+        }
+
         private void CancelRecording()
         {
+            if (_recordTimer != null) _recordTimer.Stop();
             if (!_recording && _recorder == null) return;
             VoiceRecorder r = _recorder;
             _recorder = null;
@@ -734,6 +849,7 @@ namespace Vynk.Windows.Pages
         {
             VoiceRecorder r = _recorder;
             long ms = _recordWatch != null ? _recordWatch.ElapsedMilliseconds : 0;
+            if (_recordTimer != null) _recordTimer.Stop();
             _recorder = null;
             _recordWatch = null;
             _recording = false;
@@ -757,20 +873,13 @@ namespace Vynk.Windows.Pages
                 await Dialogs.AlertAsync("Voice message too long", "Keep voice messages under one minute.", "ok");
                 return;
             }
-            MessageVM vm = new MessageVM();
-            vm.ClientUuid = Guid.NewGuid().ToString();
-            vm.ConversationId = _convId;
-            vm.SenderId = _myId;
-            vm.Kind = "voice";
-            vm.Status = "pending";
-            vm.CreatedAt = DateTimeOffset.UtcNow;
+            MessageVM vm = NewLocalMessage("voice");
             vm.PendingBytes = bytes;
             vm.PendingMime = "audio/x-wav";
             vm.PendingFileName = "voice_" + DateTimeOffset.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ".wav";
             vm.PendingDurationMs = (int)Math.Min(ms, int.MaxValue);
             vm.MediaDurationMs = vm.PendingDurationMs;
             vm.MediaSize = bytes.Length;
-            vm.SenderName = SenderNameFor(vm);
             _local.Add(vm);
             InsertSorted(vm, vm.CreatedAt);
             ScrollToBottom();
@@ -892,8 +1001,23 @@ namespace Vynk.Windows.Pages
             var ignore = VynkService.UpsertTypingAsync(_convId, _myId);
         }
 
+        /// <summary>Sends (or refreshes) the typing state and clears it after a short pause.</summary>
+        private void TouchTyping()
+        {
+            TypingPing();
+            if (_typingIdle == null)
+            {
+                _typingIdle = new DispatcherTimer();
+                _typingIdle.Interval = TimeSpan.FromSeconds(3.5);
+                _typingIdle.Tick += (s, e) => StopTyping();
+            }
+            _typingIdle.Stop();
+            _typingIdle.Start();
+        }
+
         private void StopTyping()
         {
+            if (_typingIdle != null) _typingIdle.Stop();
             if (!_typingActive) return;
             _typingActive = false;
             if (string.IsNullOrEmpty(_convId) || string.IsNullOrEmpty(_myId)) return;

@@ -30,7 +30,11 @@
                                        TextTrimming="CharacterEllipsis" MaxLines="1" Margin="0,2,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0,0,0">
-                            <TextBlock Text="{Binding Meta}" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" HorizontalAlignment="Right" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <FontIcon Glyph="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="{ThemeResource VynkSubtleBrush}"
+                                          VerticalAlignment="Center" Margin="0,0,4,0" Visibility="{Binding ShowPin, Converter={StaticResource BoolToVis}}" />
+                                <TextBlock Text="{Binding Meta}" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
                             <Border Background="{ThemeResource AccentBrush}" CornerRadius="10" MinWidth="20" Height="20" Padding="6,0"
                                     Margin="0,4,0,0" HorizontalAlignment="Right"
                                     Visibility="{Binding ShowUnread, Converter={StaticResource BoolToVis}}">

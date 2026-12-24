@@ -98,9 +98,12 @@ namespace Vynk.Windows.Services
 
         public static async Task UploadMediaAsync(string path, byte[] bytes, string contentType)
         {
+            // x-upsert lets a retry replace the same file; 409 also means the file is already there.
+            Dictionary<string, string> headers = new Dictionary<string, string>();
+            headers["x-upsert"] = "true";
             ApiResponse r = await SupabaseClient.SendAsync(HttpMethod.Post, "/storage/v1/object/media/" + path, null, true,
-                bytes, string.IsNullOrEmpty(contentType) ? "application/octet-stream" : contentType);
-            if (!r.Ok) throw new VynkException(ApiErrors.From(r));
+                bytes, string.IsNullOrEmpty(contentType) ? "application/octet-stream" : contentType, headers: headers);
+            if (!r.Ok && r.Code != 409) throw new VynkException(ApiErrors.From(r));
         }
 
         public static async Task<byte[]> DownloadMediaAsync(string bucket, string path)
@@ -197,7 +200,7 @@ namespace Vynk.Windows.Services
 
         public static async Task<JsonArray> GetMessagesBeforeAsync(string conversationId, DateTimeOffset before)
         {
-            string q = "/rest/v1/messages?conversation_id=eq." + conversationId +
+            string q = "/rest/v1/messages?conversation_id=eq." + Uri.EscapeDataString(conversationId) +
                        "&created_at=lt." + Uri.EscapeDataString(JsonX.Iso(before)) +
                        "&order=created_at.desc&limit=30&select=*";
             ApiResponse r = await SupabaseClient.SendAsync(HttpMethod.Get, q, null, true);
@@ -213,7 +216,7 @@ namespace Vynk.Windows.Services
 
         public static async Task<JsonArray> GetStatusViewsAsync(string myId)
         {
-            ApiResponse r = await SupabaseClient.SendAsync(HttpMethod.Get, "/rest/v1/status_views?select=status_id&viewer_id=eq." + myId, null, true);
+            ApiResponse r = await SupabaseClient.SendAsync(HttpMethod.Get, "/rest/v1/status_views?select=status_id&viewer_id=eq." + Uri.EscapeDataString(myId ?? ""), null, true);
             return ArrayOf(r);
         }
 

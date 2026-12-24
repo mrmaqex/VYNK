@@ -21,16 +21,20 @@
                 <FontIcon Glyph="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
             </Button>
             <Button x:Name="HeaderButton" Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="4" Margin="4,0,0,0"
-                    HorizontalAlignment="Left" HorizontalContentAlignment="Left" Click="Header_Click">
-                <StackPanel Orientation="Horizontal">
-                    <controls:AvatarControl x:Name="HeaderAvatar" Size="36" Margin="0,0,10,0" ShowOnline="True" />
-                    <StackPanel VerticalAlignment="Center">
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Header_Click">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <controls:AvatarControl x:Name="HeaderAvatar" Grid.Column="0" Size="36" Margin="0,0,10,0" ShowOnline="True" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="TitleText" Text="Chat" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}"
-                                   MaxLines="1" TextTrimming="CharacterEllipsis" MaxWidth="220" />
+                                   MaxLines="1" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="PresenceText" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" MaxLines="1"
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                </StackPanel>
+                </Grid>
             </Button>
         </Grid>
 
@@ -61,7 +65,7 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding Text}" Visibility="{Binding TextVisibility}" Foreground="{Binding BubbleTextBrush}"
                                                    FontSize="15" TextWrapping="Wrap" Margin="10,7,10,5" />
-                                        <Grid Visibility="{Binding ImageVisibility}" Width="220" Height="180" Margin="4,4,4,0"
+                                        <Grid Visibility="{Binding ImageVisibility}" Width="{Binding ImageWidth}" Height="{Binding ImageHeight}" Margin="4,4,4,0"
                                               Background="{ThemeResource VynkPanelBrush}" Tapped="Image_Tapped" Tag="{Binding}">
                                             <Image Source="{Binding ImageSource}" Stretch="UniformToFill" />
                                             <TextBlock Text="{Binding ImagePlaceholderText}" Visibility="{Binding ImagePlaceholderVisibility}"
@@ -80,9 +84,9 @@
                                                    FontSize="13" TextWrapping="Wrap" Margin="10,2,10,6" />
                                     </StackPanel>
                                 </Border>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="{Binding BubbleAlign}" Margin="4,2,4,0">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="{Binding BubbleAlign}" Margin="4,2,4,0" Tag="{Binding}" Tapped="Retry_Tapped">
                                     <TextBlock Text="{Binding ErrorText}" Visibility="{Binding ErrorVisibility}" Foreground="{ThemeResource VynkErrorBrush}"
-                                               FontSize="11" Margin="0,0,6,0" Tapped="Retry_Tapped" Tag="{Binding}" />
+                                               FontSize="11" Margin="0,0,6,0" />
                                     <TextBlock Text="{Binding MetaText}" Foreground="{ThemeResource VynkSecondaryBrush}" FontSize="11" />
                                     <TextBlock Text="{Binding TickText}" Visibility="{Binding TickVisibility}" Foreground="{ThemeResource VynkSecondaryBrush}"
                                                FontSize="11" Margin="4,0,0,0" />
@@ -114,7 +118,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="InputBox" Grid.Column="0" PlaceholderText="message" MaxLength="4000" TextWrapping="Wrap"
-                         AcceptsReturn="False" KeyDown="Input_KeyDown" TextChanged="Input_TextChanged" MaxHeight="96" VerticalAlignment="Center" />
+                         AcceptsReturn="False" KeyDown="Input_KeyDown" TextChanged="Input_TextChanged" GotFocus="Input_GotFocus" MaxHeight="96" VerticalAlignment="Center" />
                 <Button x:Name="PhotoButton" Grid.Column="1" Style="{StaticResource CircleButtonStyle}" Click="Photo_Click" Margin="8,0,0,0"
                         ToolTipService.ToolTip="Send a photo">
                     <FontIcon Glyph="&#xE722;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{ThemeResource VynkForegroundBrush}" />

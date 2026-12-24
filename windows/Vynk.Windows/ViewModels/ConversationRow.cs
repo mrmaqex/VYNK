@@ -3,25 +3,130 @@ using System.Threading.Tasks;
 using Vynk.Windows.Common;
 using Vynk.Windows.Models;
 using Vynk.Windows.Services;
+using Windows.UI.Xaml.Media.Imaging;
 
 namespace Vynk.Windows.ViewModels
 {
     /// <summary>One row in the chats list, built from a Conversation and the local profile cache.</summary>
-    public sealed class ConversationRow
+    public sealed class ConversationRow : System.ComponentModel.INotifyPropertyChanged
     {
+        public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+
+        private Conversation _conv;
+        private string _id;
+        private string _title;
+        private string _preview;
+        private string _meta;
+        private int _unread;
+        private bool _showUnread;
+        private bool _showPin;
+        private bool _showOnline;
+        private string _avatarPath;
+        private string _peerId;
+        private bool _isGroup;
+
+        private void Notify(string name)
+        {
+            System.ComponentModel.PropertyChangedEventHandler h = PropertyChanged;
+            if (h != null) h(this, new System.ComponentModel.PropertyChangedEventArgs(name));
+        }
+
+        private static bool Same(string a, string b)
+        {
+            return string.Equals(a, b, StringComparison.Ordinal);
+        }
+
         // Properties, not fields: classic {Binding} in .NET Native only reads public properties.
-        public Conversation Conv { get; set; }
-        public string Id { get; set; }
-        public string Title { get; set; }
-        public string Preview { get; set; }
-        public string Meta { get; set; }
-        public int Unread { get; set; }
-        public bool ShowUnread { get; set; }
-        public bool ShowPin { get; set; }
-        public bool ShowOnline { get; set; }
-        public string AvatarPath { get; set; }
-        public string PeerId { get; set; }
-        public bool IsGroup { get; set; }
+        // The setters raise changes so a row can update in place without rebuilding the list.
+        public Conversation Conv
+        {
+            get { return _conv; }
+            set { if (!ReferenceEquals(_conv, value)) { _conv = value; Notify("Conv"); } }
+        }
+
+        public string Id
+        {
+            get { return _id; }
+            set { if (!Same(_id, value)) { _id = value; Notify("Id"); } }
+        }
+
+        public string Title
+        {
+            get { return _title; }
+            set { if (!Same(_title, value)) { _title = value; Notify("Title"); } }
+        }
+
+        public string Preview
+        {
+            get { return _preview; }
+            set { if (!Same(_preview, value)) { _preview = value; Notify("Preview"); } }
+        }
+
+        public string Meta
+        {
+            get { return _meta; }
+            set { if (!Same(_meta, value)) { _meta = value; Notify("Meta"); } }
+        }
+
+        public int Unread
+        {
+            get { return _unread; }
+            set { if (_unread != value) { _unread = value; Notify("Unread"); } }
+        }
+
+        public bool ShowUnread
+        {
+            get { return _showUnread; }
+            set { if (_showUnread != value) { _showUnread = value; Notify("ShowUnread"); } }
+        }
+
+        public bool ShowPin
+        {
+            get { return _showPin; }
+            set { if (_showPin != value) { _showPin = value; Notify("ShowPin"); } }
+        }
+
+        public bool ShowOnline
+        {
+            get { return _showOnline; }
+            set { if (_showOnline != value) { _showOnline = value; Notify("ShowOnline"); } }
+        }
+
+        public string AvatarPath
+        {
+            get { return _avatarPath; }
+            set { if (!Same(_avatarPath, value)) { _avatarPath = value; Notify("AvatarPath"); } }
+        }
+
+        public string PeerId
+        {
+            get { return _peerId; }
+            set { if (!Same(_peerId, value)) { _peerId = value; Notify("PeerId"); } }
+        }
+
+        public bool IsGroup
+        {
+            get { return _isGroup; }
+            set { if (_isGroup != value) { _isGroup = value; Notify("IsGroup"); } }
+        }
+
+        /// <summary>Copies fresh data into this row. Only changed fields raise a change event.</summary>
+        public void UpdateFrom(ConversationRow other)
+        {
+            if (other == null) return;
+            Conv = other.Conv;
+            Id = other.Id;
+            Title = other.Title;
+            Preview = other.Preview;
+            Meta = other.Meta;
+            Unread = other.Unread;
+            ShowUnread = other.ShowUnread;
+            ShowPin = other.ShowPin;
+            ShowOnline = other.ShowOnline;
+            AvatarPath = other.AvatarPath;
+            PeerId = other.PeerId;
+            IsGroup = other.IsGroup;
+        }
 
         public static ConversationRow From(Conversation c, Profile own, Func<string, Profile> getProfile)
         {
@@ -117,11 +222,26 @@ namespace Vynk.Windows.ViewModels
 
         // View state. ImageSource is a property so {Binding} can read it.
         private global::Windows.UI.Xaml.Media.ImageSource _imageSource;
+        private double _imageWidth = 220;
+        private double _imageHeight = 180;
+        private const double ImageMaxWidth = 230;
+        private const double ImageMaxHeight = 300;
 
         public global::Windows.UI.Xaml.Media.ImageSource ImageSource
         {
             get { return _imageSource; }
             set { _imageSource = value; }
+        }
+
+        // Photo box size, kept in the photo's own shape so photos are not cropped.
+        public double ImageWidth
+        {
+            get { return _imageWidth; }
+        }
+
+        public double ImageHeight
+        {
+            get { return _imageHeight; }
         }
 
         public bool ImageLoading;
@@ -143,6 +263,8 @@ namespace Vynk.Windows.ViewModels
             Notify("Text");
             Notify("TextVisibility");
             Notify("ImageSource");
+            Notify("ImageWidth");
+            Notify("ImageHeight");
             Notify("ImageVisibility");
             Notify("ImagePlaceholderText");
             Notify("ImagePlaceholderVisibility");
@@ -199,12 +321,25 @@ namespace Vynk.Windows.ViewModels
             return v;
         }
 
-        /// <summary>Copies server state onto this bubble; updates in place and raises change notifications.</summary>
-        public void ApplyServer(ChatMessage m)
+        /// <summary>Sets whether this message belongs to the signed-in user and refreshes all bubble bindings.</summary>
+        public void SetSelf(bool self)
+        {
+            if (_isSelf == self) return;
+            _isSelf = self;
+            NotifyAll();
+        }
+
+        /// <summary>
+        /// Copies server state onto this bubble; updates in place and raises change notifications.
+        /// myId decides which side the bubble sits on, so a just-sent message stays on the right.
+        /// </summary>
+        public void ApplyServer(ChatMessage m, string myId)
         {
             if (m == null) return;
             bool kindChanged = Kind != m.Kind;
             Id = m.Id;
+            SenderId = m.SenderId;
+            if (!string.IsNullOrEmpty(myId)) _isSelf = m.SenderId == myId;
             Kind = string.IsNullOrEmpty(m.Kind) ? "text" : m.Kind;
             Body = m.Body;
             MediaPath = m.MediaPath;
@@ -235,6 +370,10 @@ namespace Vynk.Windows.ViewModels
             Status = "failed";
             Notify("ErrorVisibility");
             Notify("ErrorText");
+            Notify("MetaText");
+            Notify("TickVisibility");
+            Notify("ImagePlaceholderVisibility");
+            Notify("ImagePlaceholderText");
         }
 
         public void MarkPending()
@@ -244,6 +383,8 @@ namespace Vynk.Windows.ViewModels
             Notify("ErrorText");
             Notify("MetaText");
             Notify("TickVisibility");
+            Notify("ImagePlaceholderVisibility");
+            Notify("ImagePlaceholderText");
         }
 
         public void Refresh()
@@ -251,12 +392,26 @@ namespace Vynk.Windows.ViewModels
             NotifyAll();
         }
 
-        public void SetImage(object source)
+        public void SetImage(BitmapImage bmp)
         {
-            _imageSource = source as global::Windows.UI.Xaml.Media.ImageSource;
+            _imageSource = bmp;
             ImageLoading = false;
             ImageFailed = false;
+            if (bmp != null && bmp.PixelWidth > 0 && bmp.PixelHeight > 0)
+            {
+                double pw = bmp.PixelWidth;
+                double ph = bmp.PixelHeight;
+                double scale = Math.Min(ImageMaxWidth / pw, ImageMaxHeight / ph);
+                double w = Math.Max(1, Math.Round(pw * scale));
+                double h = Math.Max(1, Math.Round(ph * scale));
+                if (h < 90) h = 90;
+                if (w < 120) w = 120;
+                _imageWidth = w;
+                _imageHeight = h;
+            }
             Notify("ImageSource");
+            Notify("ImageWidth");
+            Notify("ImageHeight");
             Notify("ImageVisibility");
             Notify("ImagePlaceholderVisibility");
             Notify("ImagePlaceholderText");
@@ -311,7 +466,7 @@ namespace Vynk.Windows.ViewModels
 
         public global::Windows.UI.Xaml.Visibility SenderVisibility
         {
-            get { return (!_isSelf && !IsSystem) ? global::Windows.UI.Xaml.Visibility.Visible : global::Windows.UI.Xaml.Visibility.Collapsed; }
+            get { return (!_isSelf && !IsSystem && !string.IsNullOrEmpty(_senderName)) ? global::Windows.UI.Xaml.Visibility.Visible : global::Windows.UI.Xaml.Visibility.Collapsed; }
         }
 
         public global::Windows.UI.Xaml.Visibility BubbleVisibility
@@ -330,7 +485,10 @@ namespace Vynk.Windows.ViewModels
             {
                 if (IsDeleted) return "This message was deleted";
                 if (Kind == "text" || Kind == "system") return Body ?? "";
-                return "";
+                if (Kind == "video") return string.IsNullOrEmpty(Body) ? "Video" : "Video · " + Body;
+                if (Kind == "file") return "Document: " + (string.IsNullOrEmpty(MediaName) ? "file" : MediaName);
+                if (Kind == "image" || Kind == "voice" || Kind == "audio") return "";
+                return "Unsupported message";
             }
         }
 
@@ -351,7 +509,14 @@ namespace Vynk.Windows.ViewModels
 
         public string ImagePlaceholderText
         {
-            get { return ImageFailed ? "Photo could not load. Tap to retry." : (ImageLoading ? "Loading photo..." : "Tap to load photo"); }
+            get
+            {
+                if (Status == "pending") return "Sending photo...";
+                if (Status == "failed") return "Photo not sent";
+                if (ImageFailed) return "Photo could not load. Tap to retry.";
+                if (ImageLoading) return "Loading photo...";
+                return "Tap to load photo";
+            }
         }
 
         public global::Windows.UI.Xaml.Visibility VoiceVisibility

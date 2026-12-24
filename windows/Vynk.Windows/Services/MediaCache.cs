@@ -58,7 +58,12 @@ namespace Vynk.Windows.Services
             {
                 await bmp.SetSourceAsync(stream);
             }
-            lock (ImageCache) { ImageCache[key] = bmp; }
+            // Keep decoded avatars in memory. Large photos and status images decode from the
+            // cached file each time, which keeps memory use low on the phone.
+            if (decodeWidth > 0 && decodeWidth <= 240)
+            {
+                lock (ImageCache) { ImageCache[key] = bmp; }
+            }
             return bmp;
         }
 
