@@ -16,7 +16,7 @@ without Google Play Services, and a dark and a light theme. Everything runs on S
 | [`dist/Vynk-0.1.0.apk`](dist/Vynk-0.1.0.apk) | Release build. Install this one on a phone. |
 | [`dist/Vynk-0.1.0-debug.apk`](dist/Vynk-0.1.0-debug.apk) | Debug build for testing. |
 
-Both files come from the same source. They report `versionName 0.1.0`, `versionCode 5`, `minSdkVersion 8`, `targetSdkVersion 22`.
+Both files come from the same source. They report `versionName 0.1.0`, `versionCode 6`, `minSdkVersion 8`, `targetSdkVersion 22`.
 
 The files in `dist/` are built from this repository. CI (`.github/workflows/android.yml`) builds the same two APKs and uploads them as the artifact `vynk-0.1.0-apk`.
 
@@ -24,7 +24,8 @@ The files in `dist/` are built from this repository. CI (`.github/workflows/andr
 > with no helper server and no hosting. Android 5.0 and newer use the system TLS stack; Android 2.2 – 4.4 use
 > a TLS 1.2 client built into the app (see [Old Android versions and TLS](#old-android-versions-and-tls)).
 > Calling (voice and video) was removed in build 5 (`versionCode 5`), so the app no longer spends sync
-> requests or database storage on calls.
+> requests or database storage on calls. Build 6 (`versionCode 6`) fixes voice message playback on
+> Android 2.2 – 2.3 (see [Finding 9](docs/COMPATIBILITY.md#finding-9-voice-messages-fail-on-android-22--23-fixed-in-build-6)).
 
 ## Supported Android versions
 
@@ -125,7 +126,7 @@ Android 5.0+ uses the normal system TLS stack. No helper server, gateway or rela
 ## Backend setup
 
 - Supabase project: `https://byfeumokioaxkithjkao.supabase.co` (project `byfeumokioaxkithjkao`).
-- Migrations: [`supabase/migrations/`](supabase/migrations) create the schema, Row Level Security policies for every table, RPC functions, the private storage buckets (`avatars`, `media`, `statuses`) with their policies, and the mutation RPCs. `20261223000600_vynk_remove_calling.sql` removes the call functions and tables and makes `vynk_sync` smaller; run it once on an existing project.
+- Migrations: [`supabase/migrations/`](supabase/migrations) create the schema, Row Level Security policies for every table, RPC functions, the private storage buckets (`avatars`, `media`, `statuses`) with their policies, and the mutation RPCs. `20261223000600_vynk_remove_calling.sql` removes the call functions and tables and makes `vynk_sync` smaller; it was applied to the live project in build 6 (call functions and tables are gone).
 - The APK contains only the public anon key. The service-role key is never in the APK or in this repository.
 - `scripts/backend-smoke-test.sh` tests auth, RLS, RPCs and storage against a live project (107 checks).
 
@@ -163,17 +164,17 @@ Tested on Android emulators (x86, KVM) with the real Supabase backend:
 
 | Version | Result |
 | --- | --- |
-| **Android 5.1.1 (API 22)**, 480×800 | Install, launch, login as Alice, session restore after restart, all four tabs, synced chats and groups, open chat with history, send text (✓ sent, synced to the Android 4.4 device), dark/light theme switching and wallpapers, screenshots. Build 5: the release APK opened the 3000×2250 photo in the viewer; the full-screen photo, caption and round back button rendered correctly in a screenshot, and back returned to the chat. |
+| **Android 5.1.1 (API 22)**, 480×800 | Install, launch, login as Alice, session restore after restart, all four tabs, synced chats and groups, open chat with history, send text (✓ sent, synced to the Android 4.4 device), dark/light theme switching and wallpapers, screenshots. Build 5: the release APK opened the 3000×2250 photo in the viewer; the full-screen photo, caption and round back button rendered correctly in a screenshot, and back returned to the chat. Build 6: a received voice message and the new own voice message play and pause with a moving progress bar (seen in screenshots), no errors in logcat. |
 | **Android 4.4.2 (API 19)**, 480×800 | Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, open chat with history, send text (stored in Supabase and visible on the 2.3.7 and 4.1.2 emulators). |
 | **Android 4.1.2 (API 16)**, 480×800 | Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list with the message sent from 4.4.2. Build 5: received a 3000×2250 photo message, opened the chat, opened the photo in the viewer and returned to the chat without a crash. |
-| **Android 2.3.7 (API 10)**, 320×480 | Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message sent from Android 4.4.2, opened a chat (messages render and typing works) and a profile, and opened every Settings, Status, Group and Contacts screen without crashes. Build 4: text send and voice-note record/send complete in seconds, the pending clock is 12 dp, voice upload works when the network returns (Findings 5–6). Build 5: 800×600 and 3000×2250 photo messages are drawn in the chat and open in the viewer without a crash (Finding 8); the chat header has no call buttons, Settings/Notifications say "new messages", the profile shows a single Message button, and the home screen (top bar and tab labels) rendered completely on the last boot. **Emulator quirk:** the full-screen viewer window captures as black in emulator screenshots even though it works; check real Gingerbread hardware for visuals. |
+| **Android 2.3.7 (API 10)**, 320×480 | Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message sent from Android 4.4.2, opened a chat (messages render and typing works) and a profile, and opened every Settings, Status, Group and Contacts screen without crashes. Build 4: text send and voice-note record/send complete in seconds, the pending clock is 12 dp, voice upload works when the network returns (Findings 5–6). Build 5: 800×600 and 3000×2250 photo messages are drawn in the chat and open in the viewer without a crash (Finding 8); the chat header has no call buttons, Settings/Notifications say "new messages", the profile shows a single Message button, and the home screen (top bar and tab labels) rendered completely on the last boot. Build 6: a received voice message and an own recorded voice message download, play and pause (progress 0:00 → 0:04 of 0:05, pause icon, seek bar seen in screenshots; no MediaPlayer error), a 5.5 MB MP4 video with an app-private cached file plays with video frames and controls, and the 3000×2250 photo still opens (Finding 9). **Emulator quirk:** the full-screen photo viewer window captures as black in emulator screenshots even though it works; check real Gingerbread hardware for visuals. |
 
 Not verified yet (be aware before you rely on it):
 
 - API 8 – 9 (Froyo), 11 – 15, 17 – 18, 20 – 21: no emulator run in this session. The APK is built for API 8+ and old-version guards are in the code, but these versions are untested.
-- No physical old phone was used. A real Android 2.3 phone reported slow sending, a big pending clock, a voice-note crash and a photo crash; the first two and the photo crash are fixed and checked on the API 10 emulator, the voice-note crash did not reproduce there (hardening added, see Findings 7–8). Emulators have no real audio hardware, so voice-note recording and playback were not heard.
-- Media picking, status publishing, group admin actions, notifications and phone contact sync are implemented and the backend is covered by the smoke test, but they were not clicked through in the emulator UI in this session. Voice-note record, send, pending state and upload, and opening photo messages, were clicked through on the API 10 emulator; opening a 3000×2250 photo was also checked on the API 16 emulator.
-- The migration `20261223000600_vynk_remove_calling.sql` (drops the old call tables and functions) is in the repository but was not applied to the live Supabase project in this session. The app works with or without it.
+- No physical old phone was used. A real Android 2.3 phone reported slow sending, a big pending clock, a voice-note crash, a photo crash and voice messages that only showed "network error". The slow send, the pending clock, the photo crash and the voice playback (Finding 9) are fixed and checked on the API 10 emulator; the voice-note crash did not reproduce there (hardening added, see Findings 7–8). Emulators have no real audio output, so voice and video were checked by progress, state and logcat, not by ear.
+- Media picking, status publishing, group admin actions, notifications and phone contact sync are implemented and the backend is covered by the smoke test, but they were not clicked through in the emulator UI in this session. Voice-note record, send, playback (received and own) and pause, opening photo messages and video playback were clicked through on the API 10 emulator; opening a 3000×2250 photo was also checked on the API 16 emulator, and voice playback on the API 22 emulator.
+- Video status playback in the status viewer uses the same new `VideoSurface` player as message videos, but a video status was not published or watched on the emulator.
 
 More detail: [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
 

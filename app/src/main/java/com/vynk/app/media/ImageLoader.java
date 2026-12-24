@@ -127,6 +127,33 @@ public final class ImageLoader {
         return new File(mediaCacheDir(c), name);
     }
 
+    /**
+     * Safe file extension (with dot) from a storage path, or "" when there is none.
+     * Old Android media players pick their parser from the file extension, so downloaded
+     * voice notes, audio and video must keep it (for example ".amr" or ".mp4").
+     */
+    public static String extensionOf(String path) {
+        if (path == null) return "";
+        int slash = path.lastIndexOf('/');
+        int dot = path.lastIndexOf('.');
+        if (dot < 0 || dot <= slash || dot == path.length() - 1) return "";
+        String ext = path.substring(dot + 1);
+        if (ext.length() > 5) return "";
+        for (int i = 0; i < ext.length(); i++) {
+            char ch = ext.charAt(i);
+            boolean ok = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9');
+            if (!ok) return "";
+        }
+        return "." + ext.toLowerCase(java.util.Locale.US);
+    }
+
+    /** Cache file for a storage object, keeping its extension (see extensionOf). */
+    public static File cachedMediaFile(Context c, String bucket, String path) {
+        String keyName = bucket + "/" + path;
+        String name = Integer.toHexString(keyName.hashCode()) + "_" + Math.abs(keyName.hashCode()) + extensionOf(path);
+        return new File(mediaCacheDir(c), name);
+    }
+
     public static void loadAvatar(final Context c, final ImageView view, final int targetPx,
                                   final String bucket, final String path, final OnBitmap cb) {
         loadBitmap(c, view, targetPx, bucket, path, cb);
@@ -187,8 +214,20 @@ public final class ImageLoader {
         final Context app = c.getApplicationContext();
         Task.run(new Task.Work<File>() {
             public File run() throws Exception {
-                File f = cachedFile(app, bucket + "/" + path);
+                File f = cachedMediaFile(app, bucket, path);
                 if (f.exists() && f.length() > 0) return f;
+                // Older builds cached files without an extension. Move such a file to the new
+                // name so MediaPlayer can play it on Android 2.2 - 2.3.
+                File legacy = cachedFile(app, bucket + "/" + path);
+                if (legacy.exists() && legacy.length() > 0 && !legacy.getAbsolutePath().equals(f.getAbsolutePath())) {
+                    try {
+                        if (legacy.renameTo(f)) return f;
+                        writeFile(f, readFile(legacy));
+                        legacy.delete();
+                        return f;
+                    } catch (Throwable ignored) {
+                    }
+                }
                 byte[] data = VynkApi.download(bucket, path);
                 writeFile(f, data);
                 return f;

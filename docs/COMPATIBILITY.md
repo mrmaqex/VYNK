@@ -7,10 +7,10 @@ emulator (x86 images, KVM, headless) with the live Supabase project `byfeumokioa
 
 | Android | API | Emulator | Tested |
 | --- | --- | --- | --- |
-| 5.1.1 | 22 | 480×800, 240 dpi | Launch, login, session restore, 4 tabs, synced chats/groups, chat history, send text, receipts, dark/light theme, wallpapers, screenshots. Build 5 release APK: 3000×2250 photo opened in the viewer, full-screen photo + caption + back button seen in a screenshot, back returned to chat, no crash |
+| 5.1.1 | 22 | 480×800, 240 dpi | Launch, login, session restore, 4 tabs, synced chats/groups, chat history, send text, receipts, dark/light theme, wallpapers, screenshots. Build 5 release APK: 3000×2250 photo opened in the viewer, full-screen photo + caption + back button seen in a screenshot, back returned to chat, no crash. Build 6: received and own voice messages play and pause (progress 0:00 → 0:01 of 0:05 and pause icon in screenshots) |
 | 4.4.2 | 19 | 480×800, 240 dpi | Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, chat history, send text (stored in Supabase and visible on the 4.1.2 and 2.3.7 emulators) |
 | 4.1.2 | 16 | 480×800, 240 dpi | Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list with the message from 4.4.2. Build 5: opened a chat with a 3000×2250 photo message and opened that photo in the viewer, back to the chat, no crash |
-| 2.3.7 | 10 | 320×480, 160 dpi | Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message from 4.4.2, opened a chat (messages render, typing works) and a profile, and opened all 14 secondary Settings/Status/Group/Contacts screens without crashes. Build 4: text send, voice-note record/send, pending clock size and upload timing re-checked (Findings 5–7). Build 5: 800×600 and 3000×2250 photo messages are drawn in the chat and open in the viewer without a crash (Finding 8); the chat header has no call buttons. Known display issue on the home screen (see Finding 3) |
+| 2.3.7 | 10 | 320×480, 160 dpi | Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message from 4.4.2, opened a chat (messages render, typing works) and a profile, and opened all 14 secondary Settings/Status/Group/Contacts screens without crashes. Build 4: text send, voice-note record/send, pending clock size and upload timing re-checked (Findings 5–7). Build 5: 800×600 and 3000×2250 photo messages are drawn in the chat and open in the viewer without a crash (Finding 8); the chat header has no call buttons. Build 6: voice playback fixed (Finding 9), video plays, own voice record/send/play works. Known display issue on the home screen (see Finding 3) |
 | 2.2, 3.x, 4.0–4.0.3, 4.1–4.3 (other), 5.0 | 8–9, 11–15, 17–18, 20–21 | — | Not run. Built for API 8+; not verified on a device. |
 
 ## Finding 1: TLS on Android 2.2 – 4.4
@@ -72,7 +72,8 @@ and `expire_stale_calls()` run inside every sync).
   `VYNK_GATEWAY_URL` build settings, and the `gateway/` directory.
 - Migration `20261223000600_vynk_remove_calling.sql` recreates `vynk_sync` without the `calls` and
   `call_signals` fields and without the per-sync expire write, and drops the four call RPCs, their
-  helper functions and both call tables.
+  helper functions and both call tables. It was applied to the live project in build 6; a read-only
+  check confirmed 0 call functions and 0 call tables remain and `vynk_sync` has no call fields.
 - `SyncManager` sends the online `heartbeat` at most once per 30 s instead of on every sync, and the
   smoke test no longer has the 14 call checks (107 checks remain).
 
@@ -207,18 +208,72 @@ through the focused activity, view tree, heap use and back navigation. On the AP
 full-screen photo, its caption and the round back button drawn correctly; back returned to the chat
 with no crash.
 
+## Finding 9: voice messages fail on Android 2.2 – 2.3 (fixed in build 6)
+
+A user with a Vodafone Smart 2 (Android 2.3.7) could not listen to voice messages: the app showed
+"network error", while the same messages played fine on a Samsung Galaxy Xcover 3 (Android 5.1).
+
+Reproduced on the API 10 emulator. Tapping play downloaded the voice file into the app cache, then
+`MediaPlayer.prepare()` threw `IOException: Prepare failed.: status=0x1`:
+
+```
+I/StagefrightPlayer: setDataSource('/data/data/com.vynk.app/cache/media/dc41729_230954793.amr')
+E/MediaPlayer: error (1, -2147483648)
+W/VoicePlayer: java.io.IOException: Prepare failed.: status=0x1
+  at android.media.MediaPlayer.prepare(Native Method)
+```
+
+Cause: on Android 2.2 – 2.3 `MediaPlayer.setDataSource(String path)` hands the path to the
+`mediaserver` process, which then opens the file itself as the `media` user. Files in the app's
+private cache are owner-only (`-rw------- app_34`), so the media server cannot read them and
+`prepare()` fails. Android 4.1 and newer pass an open file descriptor (or a content URI) instead,
+which is why playback worked on Android 5.1. The old error handler then reported every
+`IOException` from `prepare()` as "Network error. Check your connection and try again."
+
+Changes in build 6:
+
+- `VoicePlayer` opens the file itself and passes `FileInputStream.getFD()` to `setDataSource`, so
+  the media server receives a readable descriptor on every version from API 8 to API 22. This
+  covers received voice messages (cache file) and own pending/uploaded voice messages.
+- The cache file keeps its extension (`.amr` for recordings, `.mp4` and others for media) and an
+  old extensionless cache file is renamed or copied to the new name, so content sniffing and other
+  players also see the right type.
+- `VoicePlayer` now logs the prepare failure, reports "Could not play this voice message." instead
+  of a network error, posts `OnErrorListener` results to the main thread, and `ChatActivity`
+  forwards voice state callbacks to the main thread.
+- Video playback had the same problem (`VideoView.setVideoPath` on an app-private cache file).
+  `VideoPlayerActivity` and video statuses in `StatusViewerActivity` now use the new `VideoSurface`
+  (SurfaceView + MediaPlayer with a file descriptor), so message videos and video statuses play on
+  Android 2.2 – 2.3 too. Message videos keep a `MediaController` (play/pause, seek bar).
+
+Checked on the API 10 emulator (Android 2.3.7): a received voice message (3 s AMR) downloads and
+plays, the bubble shows the pause icon and the progress bar moves (0:00 → 0:04 of 0:05), tapping
+again pauses; no `MediaPlayer error` in logcat; an old extensionless cache file was renamed to
+`.amr`. An own voice message recorded on the emulator (25 s) uploads, downloads and plays the same
+way. A 5.5 MB MP4 in the app cache (mode 600, app owner) plays in `VideoPlayerActivity` with video
+frames and the play/pause + seek controls (screenshots at 00:11 and 00:15 of 01:00). The
+3000×2250 photo still opens in the viewer. On the API 22 emulator (Android 5.1.1) a received and an
+own voice message still play and pause with a moving progress bar.
+
+Not checked: the API 10 emulator has no sound output, so playback was verified by player state,
+progress, screenshots and logcat, not by ear; a real Android 2.3 phone was not available. Video
+status playback in the status viewer uses the same `VideoSurface` but was not clicked through.
+
 ## Things not verified in this session
 
 - Froyo (API 8), other Honeycomb/Ice Cream Sandwich versions, and API 20 – 21.
 - A physical old phone: all results above come from emulators. No real device was available. The slow
-  send, the big pending clock, the voice-note crash and the photo crash were reported on a real
-  Android 2.3 phone; the first two and the photo crash are fixed and checked on the API 10 emulator,
-  the voice-note crash did not reproduce there (hardening added, Finding 7).
+  send, the big pending clock, the voice-note crash, the photo crash and the "network error" on
+  voice messages were reported on a real Android 2.3 phone; the slow send, the pending clock, the
+  photo crash and voice playback (Finding 9) are fixed and checked on the API 10 emulator, the
+  voice-note crash did not reproduce there (hardening added, Finding 7).
 - Media picking, status publishing and viewing, group admin changes, notifications, phone contact
   sync, password recovery — backend covered by `scripts/backend-smoke-test.sh`, UI not clicked
-  through in this session. Voice-note record/send/pending was clicked through on the API 10 emulator
-  (emulator audio is silent; heard playback on real hardware was not tested). Opening photo messages
-  from the chat was clicked through on the API 10 and API 16 emulators.
-- The SQL migration `20261223000600_vynk_remove_calling.sql` is written but was not applied to the
-  live Supabase project in this session; the app already ignores calls and works without it.
+  through in this session. Voice-note record/send/playback (received and own, with pause) was
+  clicked through on the API 10 emulator and voice playback on the API 22 emulator (emulator audio
+  is silent; heard playback on real hardware was not tested). Opening photo messages and video
+  playback were clicked through on the API 10 emulator; opening a photo was also checked on the
+  API 16 emulator.
+- Video status playback in the status viewer uses the same `VideoSurface` as message videos, but a
+  video status was not published or watched on the emulator.
 - Audio quality on real hardware.
