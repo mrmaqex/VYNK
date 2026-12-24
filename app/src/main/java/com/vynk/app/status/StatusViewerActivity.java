@@ -19,13 +19,13 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.VideoView;
 
 import com.vynk.app.R;
 import com.vynk.app.auth.AuthManager;
 import com.vynk.app.database.ProfileStore;
 import com.vynk.app.database.StatusStore;
 import com.vynk.app.media.ImageLoader;
+import com.vynk.app.media.VideoSurface;
 import com.vynk.app.networking.VynkApi;
 import com.vynk.app.profiles.Profile;
 import com.vynk.app.ui.AvatarView;
@@ -62,7 +62,7 @@ public class StatusViewerActivity extends BaseActivity {
     private TextView tvTime;
     private TextView tvSeen;
     private ImageView btnDelete;
-    private VideoView videoView;
+    private VideoSurface videoView;
     private ProgressBar loading;
     private View captionView;
 
@@ -212,7 +212,7 @@ public class StatusViewerActivity extends BaseActivity {
     private void stopVideo() {
         if (videoView != null) {
             try {
-                videoView.stopPlayback();
+                videoView.release();
             } catch (Throwable ignored) {
             }
             videoView = null;
@@ -295,8 +295,27 @@ public class StatusViewerActivity extends BaseActivity {
         } else if ("video".equals(s.kind)) {
             contentBox.setBackgroundColor(0xFF000000);
             contentBox.setGravity(Gravity.CENTER);
-            videoView = new VideoView(this);
+            videoView = new VideoSurface(this);
             contentBox.addView(videoView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.FILL_PARENT, LinearLayout.LayoutParams.FILL_PARENT));
+            videoView.setListener(new VideoSurface.Listener() {
+                public void onPrepared(MediaPlayer mp) {
+                    if (isFinishing() || videoView == null) return;
+                    loading.setVisibility(View.GONE);
+                    try {
+                        mp.start();
+                    } catch (Throwable ignored) {
+                    }
+                }
+
+                public void onCompletion() {
+                }
+
+                public void onError() {
+                    if (isFinishing() || videoView == null) return;
+                    loading.setVisibility(View.GONE);
+                    toast("This device cannot play this video.");
+                }
+            });
             if (s.caption != null && s.caption.trim().length() > 0) {
                 TextView cap = new TextView(this);
                 cap.setText(s.caption);
@@ -321,20 +340,7 @@ public class StatusViewerActivity extends BaseActivity {
                             return;
                         }
                         try {
-                            videoView.setVideoPath(file.getAbsolutePath());
-                            videoView.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
-                                public void onPrepared(MediaPlayer mp) {
-                                    loading.setVisibility(View.GONE);
-                                    videoView.start();
-                                }
-                            });
-                            videoView.setOnErrorListener(new MediaPlayer.OnErrorListener() {
-                                public boolean onError(MediaPlayer mp, int what, int extra) {
-                                    loading.setVisibility(View.GONE);
-                                    toast("This device cannot play this video.");
-                                    return true;
-                                }
-                            });
+                            videoView.play(file.getAbsolutePath());
                         } catch (Throwable t) {
                             loading.setVisibility(View.GONE);
                             toast("This device cannot play this video.");

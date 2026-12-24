@@ -3,6 +3,7 @@ package com.vynk.app.media;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -12,7 +13,6 @@ import android.widget.LinearLayout;
 import android.widget.MediaController;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.VideoView;
 
 import com.vynk.app.R;
 import com.vynk.app.messaging.Message;
@@ -21,14 +21,15 @@ import com.vynk.app.ui.Ui;
 
 import java.io.File;
 
-/** Plays received and sent videos with the built-in VideoView. */
+/** Plays received and sent videos with a file-descriptor based player (works on Android 2.2 - 5.1). */
 public class VideoPlayerActivity extends BaseActivity {
     private static final String EXTRA_MEDIA_PATH = "media_path";
     private static final String EXTRA_LOCAL_PATH = "local_path";
     private static final String EXTRA_NAME = "name";
 
-    private VideoView videoView;
+    private VideoSurface video;
     private ProgressBar progress;
+    private MediaController controller;
 
     public static void open(Activity a, Message m) {
         Intent i = new Intent(a, VideoPlayerActivity.class);
@@ -78,8 +79,8 @@ public class VideoPlayerActivity extends BaseActivity {
         FrameLayout stage = new FrameLayout(this);
         root.addView(stage, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.FILL_PARENT, 0, 1f));
 
-        videoView = new VideoView(this);
-        stage.addView(videoView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.FILL_PARENT, FrameLayout.LayoutParams.FILL_PARENT));
+        video = new VideoSurface(this);
+        stage.addView(video, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.FILL_PARENT, FrameLayout.LayoutParams.FILL_PARENT));
 
         progress = new ProgressBar(this);
         FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
@@ -89,11 +90,32 @@ public class VideoPlayerActivity extends BaseActivity {
         setContentView(root);
         findViewById(android.R.id.content).setBackgroundColor(0xFF000000);
 
-        videoView.setOnErrorListener(new android.media.MediaPlayer.OnErrorListener() {
-            public boolean onError(android.media.MediaPlayer mp, int what, int extra) {
+        video.setListener(new VideoSurface.Listener() {
+            public void onPrepared(MediaPlayer mp) {
+                if (isFinishing()) return;
+                progress.setVisibility(View.GONE);
+                setupController();
+                try {
+                    mp.start();
+                    if (controller != null) controller.show(0);
+                } catch (Throwable t) {
+                    toast("This device cannot play this video.");
+                }
+            }
+
+            public void onCompletion() {
+                if (controller != null) {
+                    try {
+                        controller.show(0);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+
+            public void onError() {
+                if (isFinishing()) return;
                 progress.setVisibility(View.GONE);
                 toast("This device cannot play this video.");
-                return true;
             }
         });
 
@@ -119,27 +141,96 @@ public class VideoPlayerActivity extends BaseActivity {
 
     private void startVideo(String path) {
         try {
-            MediaController controller = new MediaController(this);
-            controller.setAnchorView(videoView);
-            videoView.setMediaController(controller);
-            videoView.setVideoPath(path);
-            videoView.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
-                public void onPrepared(android.media.MediaPlayer mp) {
-                    progress.setVisibility(View.GONE);
-                    videoView.start();
-                }
-            });
-            videoView.requestFocus();
+            video.play(path);
         } catch (Throwable t) {
             progress.setVisibility(View.GONE);
             toast("This device cannot play this video.");
         }
     }
 
+    private void setupController() {
+        try {
+            controller = new MediaController(this);
+            controller.setAnchorView(video.getControllerAnchor());
+            controller.setMediaPlayer(new MediaController.MediaPlayerControl() {
+                public boolean canPause() {
+                    return true;
+                }
+
+                public boolean canSeekBackward() {
+                    return true;
+                }
+
+                public boolean canSeekForward() {
+                    return true;
+                }
+
+                public int getAudioSessionId() {
+                    try {
+                        return video.getPlayer() == null ? 0 : video.getPlayer().getAudioSessionId();
+                    } catch (Throwable t) {
+                        return 0;
+                    }
+                }
+
+                public int getBufferPercentage() {
+                    return 100;
+                }
+
+                public int getCurrentPosition() {
+                    try {
+                        return video.getPlayer() == null ? 0 : video.getPlayer().getCurrentPosition();
+                    } catch (Throwable t) {
+                        return 0;
+                    }
+                }
+
+                public int getDuration() {
+                    try {
+                        return video.getPlayer() == null ? 0 : video.getPlayer().getDuration();
+                    } catch (Throwable t) {
+                        return 0;
+                    }
+                }
+
+                public boolean isPlaying() {
+                    try {
+                        return video.isPrepared() && video.getPlayer().isPlaying();
+                    } catch (Throwable t) {
+                        return false;
+                    }
+                }
+
+                public void pause() {
+                    try {
+                        if (video.getPlayer() != null) video.getPlayer().pause();
+                    } catch (Throwable ignored) {
+                    }
+                }
+
+                public void seekTo(int pos) {
+                    try {
+                        if (video.getPlayer() != null) video.getPlayer().seekTo(pos);
+                    } catch (Throwable ignored) {
+                    }
+                }
+
+                public void start() {
+                    try {
+                        if (video.getPlayer() != null) video.getPlayer().start();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+            controller.setEnabled(true);
+        } catch (Throwable ignored) {
+        }
+    }
+
     @Override
     protected void onPause() {
         try {
-            if (videoView != null && videoView.isPlaying()) videoView.pause();
+            if (video != null) video.pause();
         } catch (Throwable ignored) {
         }
         super.onPause();
@@ -148,7 +239,7 @@ public class VideoPlayerActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         try {
-            if (videoView != null) videoView.stopPlayback();
+            if (video != null) video.release();
         } catch (Throwable ignored) {
         }
         super.onDestroy();

@@ -14,7 +14,7 @@ Android version (2.2 – 5.1); no gateway, relay or extra hosting is needed.
    - `supabase/migrations/20261223000300_vynk_rpc.sql`
    - `supabase/migrations/20261223000400_vynk_storage.sql`
    - `supabase/migrations/20261223000500_vynk_mutation_rpcs.sql`
-   - `supabase/migrations/20261223000600_vynk_remove_calling.sql` (removes the old call functions and tables)
+   - `supabase/migrations/20261223000600_vynk_remove_calling.sql` (removes the old call functions and tables; already applied to the live project)
 3. **Authentication → Providers → Email**: enable Email. For easy testing turn **Confirm email** off;
    if you keep it on, users must confirm before they can log in.
 4. **Authentication → Emails → Reset password**: Vynk asks for a 6-digit code, so the template must

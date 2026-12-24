@@ -753,7 +753,15 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
     }
 
     @Override
-    public void onVoiceState(String key, boolean playing, int positionMs, int durationMs, boolean completed, String error) {
+    public void onVoiceState(final String key, final boolean playing, final int positionMs, final int durationMs, final boolean completed, final String error) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            handler.post(new Runnable() {
+                public void run() {
+                    onVoiceState(key, playing, positionMs, durationMs, completed, error);
+                }
+            });
+            return;
+        }
         if (isFinishing()) return;
         try {
             if (adapter != null) adapter.setPlayback(key, playing, positionMs, durationMs);

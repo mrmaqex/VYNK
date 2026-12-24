@@ -128,19 +128,38 @@ public final class VoicePlayer {
                 try {
                     mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                         public boolean onError(MediaPlayer m, int what, int extra) {
-                            fail(key, "Could not play this voice message.");
+                            // May run on a worker thread on old Android: always answer on the main thread,
+                            // because the listener updates views and shows a toast.
+                            HANDLER.post(new Runnable() {
+                                public void run() {
+                                    fail(key, "Could not play this voice message.");
+                                }
+                            });
                             return true;
                         }
                     });
-                    mp.setDataSource(filePath);
-                    mp.prepare();
+                    // Pass an open file descriptor, not the path. On Android 2.2 - 2.3 the media
+                    // server opens path-based sources itself, and it cannot read files in the
+                    // app's private cache (owner-only permissions), so prepare() failed there.
+                    java.io.FileInputStream fis = new java.io.FileInputStream(filePath);
+                    try {
+                        mp.setDataSource(fis.getFD());
+                        mp.prepare();
+                    } finally {
+                        try {
+                            fis.close();
+                        } catch (Throwable ignored) {
+                        }
+                    }
                     return mp;
                 } catch (Throwable t) {
                     try {
                         mp.release();
                     } catch (Throwable ignored) {
                     }
-                    if (t instanceof Exception) throw (Exception) t;
+                    // Local playback problems are not network errors (previously an IOException
+                    // from prepare() was reported as "Network error").
+                    android.util.Log.w("VoicePlayer", "Could not prepare audio file", t);
                     throw new Exception("Could not play this voice message.");
                 }
             }
