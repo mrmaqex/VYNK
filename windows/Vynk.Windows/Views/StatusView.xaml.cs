@@ -7,6 +7,8 @@ using Vynk.Windows.Services;
 using Windows.Data.Json;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Vynk.Windows.Pages;
+using Vynk.Windows.ViewModels;
 
 namespace Vynk.Windows.Views
 {

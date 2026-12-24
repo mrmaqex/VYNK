@@ -6,6 +6,7 @@ using Vynk.Windows.Services;
 using Vynk.Windows.ViewModels;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Vynk.Windows.Pages;
 
 namespace Vynk.Windows.Views
 {
