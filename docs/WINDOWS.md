@@ -12,11 +12,14 @@ project and accounts as the Android app.
 | `dist/Vynk.Windows.cer` | The signing certificate. The phone must trust it before it installs the app. |
 | `dist/windows-dependencies/ARM/` (also `x86/`, `x64/`) | Framework packages the bundle depends on: .NET Native Framework 1.7, .NET Native Runtime 1.7 and VCLibs 14.00. Install these first only if the phone reports a missing dependency. |
 
-SHA-256 of `dist/Vynk-0.1.0-windows.appxbundle`: `6a110c8f29e41bc487966e4742c168d92013ad939caadaa0ab5934b5a9ddb3db`
-(2,075,662 bytes). This is the bundle rebuilt on 2026-12-24 from commit `dada994` (CI run
-51562947818): plain `Page` roots, no runtime resource replacement, a startup trace and an on-screen
-error screen (see [Troubleshooting](#troubleshooting-app-closes-right-after-the-splash-screen)).
-Earlier bundles: `d3542a7bbf48128043a61536467a72679079ee857998f8319bc9f58879dea4fe` (2,066,231 bytes),
+SHA-256 of `dist/Vynk-0.1.0-windows.appxbundle`: `f07e2dbf88dfc03591e38aa5b73254ad5cef78f5e7d32f3135d9445c272e8cf3`
+(2,084,514 bytes). This is the fourth bundle, built on 2026-12-24 from commit `19473c9` (CI run
+51567885746). It fixes the UI bugs seen on the phone with the third bundle: chat, contact and status
+list rows now show names, previews, times and avatars (bound fields became properties); photo
+messages load (the photo `ImageSource` is a property too); back buttons point left; the sync button
+uses the Sync glyph; the pivot header font is smaller so "settings" fits.
+Earlier bundles: `6a110c8f29e41bc487966e4742c168d92013ad939caadaa0ab5934b5a9ddb3db` (2,075,662 bytes, the
+first bundle that worked on the phone), `d3542a7bbf48128043a61536467a72679079ee857998f8319bc9f58879dea4fe` (2,066,231 bytes),
 `fd5ce6e3a6d395eabd9075327eec357473a570b5fb173ba3368d426d37216b90` (2,041,065 bytes).
 
 CI (`.github/workflows/windows.yml`) builds the bundle on `windows-2022` and uploads it as the
@@ -126,7 +129,7 @@ the app connects with HTTPS and the certificate checks fail with a wrong clock.
 
 ## Troubleshooting: app closes right after the splash screen
 
-Two phone reports, two bundles so far:
+The app now starts on the Lumia 930 (third bundle). The startup problem and its fix:
 
 1. **First report: the app closed right after opening.** Cause: the first bundle used
    `Control.CornerRadius` on buttons (in `App.xaml` and in `StatusComposerPage`). That property
@@ -136,8 +139,9 @@ Two phone reports, two bundles so far:
    `ControlTemplate` (`Border.CornerRadius` exists on every build), through `CircleButtonStyle` and
    `SwatchButtonStyle` in `App.xaml`.
 2. **Second report: the splash logo showed for a few seconds, then the app closed again, with no
-   error dialog.** The cause of this one is **not confirmed yet**. The current bundle (third) does
-   three things to find and fix it:
+   error dialog.** The cause of this one is **not fully confirmed**. The third bundle does three
+   things to find and fix it, and it **works on the phone** (the user reported that it starts,
+   signs in and sends messages; photos of the chat and the shell were sent):
    - Pages are plain `Page` classes again; the custom `VynkPage` base class was removed as XAML root
      (the hardware back button is handled once in `App` by `Common/BackButton.cs`).
    - `Theme.Apply` now changes the `Color` of the existing brush resources from `App.xaml` instead
@@ -206,40 +210,40 @@ Notes about the build:
 
 Verified in this session:
 
-- **Build (GitHub Actions, `windows-2022`, run 51562947818, commit `dada994`):** the C# and XAML
+- **On the phone (user reports and two photos):** the third bundle (commit `dada994`) starts on the
+  Lumia 930, signs in, opens a chat with a contact, sends text and voice messages, and receives
+  text, voice and photo messages. The same photos showed the UI bugs that the fourth bundle fixes.
+- **UI fixes in the fourth bundle (from the photos):** chat, contact and status list rows were
+  empty (avatar "?", no title, preview or time) because `ConversationRow`, `StatusRow` and
+  `Profile` bound *fields*; classic `{Binding}` in .NET Native reads public properties only, so
+  those members are now auto-properties. Contact and search avatars bound a wrong path
+  (`AvatarPath` instead of `AvatarUrl`). Photo bubbles stayed an empty box because
+  `MessageVM.ImageSource` was a field too; it is now an `ImageSource` property. Back buttons used
+  `E76C` (ChevronRight, points right) instead of `E76B` (ChevronLeft); the sync button used `E72C`
+  (Refresh, looks like a power symbol) instead of `E895` (Sync); the pivot header at 27 px cut off
+  "settings" and is now 20 px.
+- **Build (GitHub Actions, `windows-2022`, run 51567885746, commit `19473c9`):** the C# and XAML
   compiled, the .NET Native compiler **1.7.6** produced `ilc` output for **ARM, x64 and x86**, and
-  MSBuild created the bundle `Vynk.Windows_0.1.0.0_x86_x64_ARM.appxbundle` (2,075,662 bytes,
-  SHA-256 `6a110c8f…b3db`), signed with the `CN=VYNK` certificate. The artifact `vynk-windows-appx`
-  was downloaded: the bundle holds the ARM, x64 and x86 packages plus the scale-100/200/400
-  resource packages; `AppxSignature.p7x` is present on the bundle and on the ARM package. In the
-  new ARM payload `Vynk.Windows.dll` the strings `startup.log`, `boot_log` and `VYNK could not open
-  a page` are present, and the XAML type list no longer has a `VynkPage` activator.
-  `dist/Vynk-0.1.0-windows.appxbundle` is that bundle.
-- **Startup crash (from two phone reports):** the first bundle set `Control.CornerRadius` in
-  `App.xaml` (a style setter) and in `StatusComposerPage`; that property needs Windows 10 build
-  17763 and is not present on the Lumia 930's build 15254. The second bundle removed it, but the
-  phone report says the splash logo shows for a few seconds and then the app closes again. That
-  second cause is **not confirmed**: the third bundle removes the custom page base class, stops
-  replacing app resources at startup, and adds the startup trace, error screen and `crash.log`.
-  None of the three bundles was run on a phone here, so no fix is confirmed on a device yet.
+  MSBuild created the bundle `Vynk.Windows_0.1.0.0_x86_x64_ARM.appxbundle` (2,084,514 bytes,
+  SHA-256 `f07e2dbf…8cf3`), signed with the `CN=VYNK` certificate. The artifact `vynk-windows-appx`
+  was downloaded: the bundle holds the ARM, x64 and x86 packages plus the scale-100/400 resource
+  packages; the ARM `Vynk.Windows.dll` is 1,352,192 bytes and contains the `ImageSource`,
+  `ConversationRow`, `StatusRow` and `AvatarUrl` metadata. `dist/Vynk-0.1.0-windows.appxbundle` is
+  that bundle.
+- **Android CI (run 51567885835, same commit):** success; the Android app was not changed.
 - **Static checks:** all XAML, the project file and the manifest are well formed XML; the Windows
   CI compiles the XAML and C# and fails on any error.
-- **Tile images:** the PNG assets were rendered on a dark background to check that the white mark
-  and the "VYNK / STAY CONNECTED." text are visible and the backgrounds are transparent.
 
 Not verified:
 
-- **No Windows 10 Mobile device or emulator was available here.** The app was not launched on a
-  Lumia 930 here. The only device evidence is the user's two reports: the first bundle closed right
-  after opening, and the second bundle showed the splash logo for a few seconds and then closed.
-  The third bundle has not been tried on the phone yet, so the UI, sign in, sync, photo picking,
-  microphone recording, voice playback, certificate install and Device Portal deployment are still
-  untested on a real phone.
-- The exact look on a phone (theme colours, accent, round buttons, tiles) follows the code and
-  assets but was not seen on a device.
+- **No Windows 10 Mobile device or emulator was available here.** The fourth bundle was not run on
+  the Lumia 930 here. That the binding, glyph, header and photo fixes show correctly on the phone
+  is therefore not yet seen; it follows from the code and the CI build.
+- The exact look on a phone (theme colours, accent, round buttons, tiles) was seen only in the
+  user's photos of the third bundle.
 - Supabase was not called from the Windows app in this session. The requests follow the same
   endpoints and RPCs as the Android app (verified against the migrations and the Android code), but
-  the round trips themselves were not run.
+  the round trips themselves were not run here.
 
 If something does not work on the Lumia 930, the first things to check are: phone date and time,
 Developer mode on, the certificate installed under Trusted People, and the Device Portal install
