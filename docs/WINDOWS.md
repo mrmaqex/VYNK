@@ -12,36 +12,31 @@ project and accounts as the Android app.
 | `dist/Vynk.Windows.cer` | The signing certificate. The phone must trust it before it installs the app. |
 | `dist/windows-dependencies/ARM/` (also `x86/`, `x64/`) | Framework packages the bundle depends on: .NET Native Framework 1.7, .NET Native Runtime 1.7 and VCLibs 14.00. Install these first only if the phone reports a missing dependency. |
 
-SHA-256 of `dist/Vynk-0.1.0-windows.appxbundle`: `a32975264ff8fb7e5fe67b0aa49b87368efc7b65e4a5f797d44dbcf5a0edcbc5`
-(2,164,819 bytes). This is the fifth bundle, built on 2026-12-24 from commit `bc3cdd1` (CI run
-51574808604). It fixes the bugs seen on the phone with the fourth bundle:
+SHA-256 of `dist/Vynk-0.1.0-windows.appxbundle`: `f06970ac02c667b981890868586beb9cd76a0961614c55af30ae020617ac3ab9`
+(2,371,310 bytes). This is the sixth bundle, built on 2026-12-24 from commit `9deef2b` (CI run
+51581689573). It adds:
 
-- **Sent messages stay on the right side.** A new message used to sit on the incoming side (grey,
-  left) until the app restarted; the bubble only learned that it was yours when it was loaded
-  again from the server. Now the bubble belongs to you from the first moment and keeps that when
-  the server copy comes back.
-- **Even bubble spacing.** Incoming bubbles had an empty sender-name line above them. That line
-  made every incoming bubble taller and made the list clip the top message when it was scrolled to
-  the end. It is hidden unless there is a name to show (group chats).
-- **Photos keep their own shape** (no crop into a fixed 220 × 180 box), show at once while they
-  upload, and say "Sending photo..." or "Photo not sent" when there is no preview. Larger decoded
-  photos and status images are no longer kept in memory, to save RAM on the phone.
-- **The chats list and contacts list update in place** every sync (no rebuild, no flicker, no
-  scroll jump, no avatar reload). A pinned chat shows a pin icon.
-- **Scrolling:** loading older messages no longer jumps back to the end, and new incoming messages
-  scroll into view only when you are near the bottom. Tapping the message box scrolls to the newest
-  message.
-- **Online and last seen** for other people now refresh every 10 seconds; before, a profile was
-  fetched once and its presence stayed frozen for the whole session.
-- **Receipts and typing:** the unread count clears even if the first read receipt failed; typing
-  stops a few seconds after you stop typing instead of waiting for the server timeout.
-- **Voice notes:** a timer shows the length while recording, recording stops and sends at one
-  minute, and double taps while starting are ignored. **Status:** the list refreshes after posting,
-  viewing or deleting a status. **Header:** long names are trimmed instead of clipped. **Retry:**
-  media retries work when the file is already on the server, failed messages no longer keep
-  "Sending..." under the bubble, and tapping anywhere on the time row retries a failed message.
+- **Message actions.** Tap a text bubble (or the `...` button under any message) for: copy text,
+  reply, edit your own text, delete your own message for everyone, forward a text, photo or voice
+  note to another chat. A reply shows a quote at the top of the bubble and a reply bar above the
+  message box; edited messages show "edited" next to the time; deleted messages show "This message
+  was deleted".
+- **Offline outbox.** Every new text, photo and voice message is saved first in `outbox.json` (with
+  attachment bytes in the `outbox` folder) inside the app's local folder. A message that could not
+  be sent stays there across an app restart as a failed bubble, is sent on the next good sync, and
+  can be retried at once by tapping it.
+- **Group creation.** A group button on the chats and contacts tabs opens a form: type a group
+  name, tap one or more contacts and create the group. The new chat opens directly.
+- **Profile editing.** "edit profile" in settings: display name, bio and a new profile photo (JPEG
+  or PNG up to 2 MB, uploaded to the `avatars` bucket).
+- **Photo statuses.** The status composer can attach a JPEG or PNG (up to 15 MB) with an optional
+  caption; the text limit is now 700 characters like the Android app. Photo statuses show in the
+  status list and the full-screen viewer.
 
-Earlier bundles: `f07e2dbf88dfc03591e38aa5b73254ad5cef78f5e7d32f3135d9445c272e8cf3` (2,084,514 bytes,
+Earlier bundles: `a32975264ff8fb7e5fe67b0aa49b87368efc7b65e4a5f797d44dbcf5a0edcbc5` (2,164,819 bytes,
+the fifth bundle: sent messages stay on the right, even bubble spacing, photo shape, in-place list
+updates, presence refresh; not yet reported back from the phone),
+`f07e2dbf88dfc03591e38aa5b73254ad5cef78f5e7d32f3135d9445c272e8cf3` (2,084,514 bytes,
 the fourth bundle: tried on the phone; fixed list rows, avatars, photos, the back arrow, the sync
 glyph and the pivot header, but a sent message still sat on the incoming side until a restart),
 `6a110c8f29e41bc487966e4742c168d92013ad939caadaa0ab5934b5a9ddb3db` (2,075,662 bytes, the
@@ -92,27 +87,33 @@ artifact `vynk-windows-appx`. The same files are attached to the
   text messages with pending/failed states (tap a failed bubble to retry), photo messages (pick
   JPEG/PNG/GIF/WebP up to 15 MB, view in the chat, tap for full-screen), voice notes (record WAV with
   the microphone, play/pause with position), typing indicator (send and show), delivered/read ticks
-  from receipts, the other user's online / last seen state.
-- **contacts**: contact list from sync, tap for the profile.
+  from receipts, the other user's online / last seen state. Tap a text bubble or the `...` button
+  under a message to copy, reply, edit, delete or forward it. Unsent messages wait in the outbox on
+  disk and are sent again on the next good sync.
+- **contacts**: contact list from sync, tap for the profile; button for a new group.
 - **find people**: search users by name or username, open a chat or a profile.
-- **Profile**: message, add/remove contact, block/unblock, bio, online/last seen.
-- **status**: add a text status with a background colour, list of contacts' statuses with unseen
-  badges, full-screen viewer (tap right half for next, left half for previous; text and photo
-  statuses from other apps are displayed), delete your own status, view receipts are sent.
-- **settings**: account, sync state, "sync now", sign out, about.
+- **groups**: create a group with a name and chosen contacts (existing groups can be read and used;
+  group admin actions are not in this app).
+- **Profile**: message, add/remove contact, block/unblock, bio, online/last seen. My own profile
+  (name, bio, photo) is edited from settings.
+- **status**: add a text status with a background colour (up to 700 characters) or a photo with an
+  optional caption, list of contacts' statuses with unseen badges, full-screen viewer (tap right
+  half for next, left half for previous; text and photo statuses are displayed), delete your own
+  status, view receipts are sent.
+- **settings**: account, edit profile, sync state, "sync now", sign out, about.
 - Sync runs every 4 seconds while the app is in the foreground, then stops when the app is suspended.
   Media is cached under the app's local folder.
 
 ## Not in this version
 
 - No voice or video calls (removed from VYNK in build 5 on all platforms).
-- No group creation or group admin actions (existing groups can be read and used).
+- No group admin actions (add/remove members, rename, group photo, delete group).
 - No in-app video playback and no document/file attachments (they appear as an unknown message type);
-  photo statuses can be viewed but not composed; status video is shown as a photo placeholder.
-- No offline queue across app restarts, no local message database, no push notifications and no
-  background sync. Messages and the session live in memory; the session token is kept in
-  `ApplicationData.LocalSettings`. If the app is closed, pending messages are lost.
-- No profile editing, no reply/edit/delete/forward for messages, no notification settings.
+  video statuses and video messages cannot be composed; video statuses are shown as a photo placeholder.
+- No local message database, no push notifications and no background sync. Message history and the
+  session live in memory (the session token is kept in `ApplicationData.LocalSettings`), while
+  unsent messages wait in the outbox on disk.
+- No notification settings.
 - No end-to-end encryption. Messages use HTTPS (TLS) and Supabase Row Level Security, like the
   Android app. VYNK does not claim E2EE.
 
@@ -236,6 +237,50 @@ Notes about the build:
 
 Verified in this session:
 
+- **Build (GitHub Actions, `windows-2022`, run 51581689573, commit `9deef2b`):** the C# and XAML
+  compiled with the new pages and classes, the .NET Native compiler **1.7.6** produced `ilc` output
+  for **ARM, x64 and x86**, and MSBuild created `Vynk.Windows_0.1.0.0_x86_x64_ARM.appxbundle`
+  (2,371,310 bytes, SHA-256 `f06970ac…3ab9`), signed with the `CN=VYNK` certificate. The artifact
+  `vynk-windows-appx` was downloaded: the bundle holds the ARM, x64 and x86 packages plus the
+  scale-100/400 resource packages; the ARM `Vynk.Windows.dll` is 1,560,064 bytes and contains the
+  names `Outbox`, `OutboxEntry`, `FlushAsync`, `LoadOutboxAsync`, `EnqueueAndDeliverAsync`,
+  `SyncOutboxStatesAsync`, `CreateGroupAsync`, `UpdateMyProfileAsync`, `CreatePhotoStatusAsync`,
+  `EditMessageAsync`, `DeleteMessageAsync`, `ForwardPage`, `NewGroupPage`, `EditProfilePage`,
+  `ShowMessageMenu`, `Bubble_Tapped`, `More_Click`, `SetReply`, `ReplyPreview` and
+  `ReplyVisibility`, and the texts "Text copied to the clipboard.", "The message was not changed.",
+  "Add a caption (optional)", "delete for everyone", "edit message", "reply to ", "Replied to a
+  message", "Forwarded to " and " edited". `dist/Vynk-0.1.0-windows.appxbundle` is that bundle.
+- **Android CI (run 51581689646, same commit):** `assembleDebug` and `assembleRelease` passed. The
+  downloaded APKs report `versionCode 7`, `versionName 0.1.0` (release 317,352 bytes, SHA-256
+  `a7fbcf9f…a911`; debug 381,514 bytes, SHA-256 `1a876468…fa90`) and their `classes.dex` holds the
+  new strings and classes (`vynk_drafts`, "Replied to your status", "Opening…",
+  `Landroid/media/ExifInterface;`). `dist/Vynk-0.1.0.apk` and `dist/Vynk-0.1.0-debug.apk` are these
+  files.
+- **Seventh Android build (code, not run on a phone here):**
+  - **Status viewer fixes:** the top bar (Seen, Delete, Close) and the Reply button no longer move
+    to another status when tapped. Before, any tap anywhere advanced or went back, so tapping
+    Delete could delete the next status. A delete now removes the status that was asked for (by
+    identity, not by the old index) and ignores a second tap while it runs. Text statuses advance
+    after 7 seconds and photos after 6 seconds (pausing in the background); videos advance when
+    they finish and also move on a left/right tap. Returning from another app or the reply chat
+    redraws the current status. A photo load that finishes after moving on no longer hides the new
+    status's spinner or shows a wrong error.
+  - **Who viewed my status:** the "N views" label in the header of an own status opens the list of
+    people who viewed it (names from the profile cache, refreshed in the background).
+  - **Reply to a status:** a Reply button on other people's statuses opens the direct chat with
+    that person and puts "Replied to your status" in the message box.
+  - **Status list:** people with unseen updates come first and the newest update is on top; the
+    own-status subtitle also resets when the last own status was deleted elsewhere; a refresh asked
+    for while the list is loading runs after the load.
+  - **Status composer:** Back in the audience picker keeps the earlier privacy choice and list;
+    the hint changes between "What's on your mind?" and "Add a caption (optional)" with the mode;
+    tapping the preview opens the picker (or the keyboard in text mode); the counter turns red
+    over 700/300; a picked photo is decoded once, not on every caption keystroke.
+  - **Chat drafts:** unsent text is saved per conversation when the chat is paused and restored
+    when it opens; it comes back after editing a message is cancelled or saved, and is cleared on
+    send.
+  - **Photo rotation:** chat and status photos now apply the EXIF rotation tag before compression,
+    so camera photos are not saved and shown on their side.
 - **On the phone (user reports and photos):** the third bundle (commit `dada994`) starts on the
   Lumia 930, signs in, opens a chat with a contact, sends text and voice messages, and receives
   text, voice and photo messages. After the fourth bundle the user sent two photos of the chat
@@ -270,16 +315,22 @@ Verified in this session:
   `NewLocalMessage`, `TouchTyping` and `ImageWidth`, and the texts "Sending photo...", "Photo not
   sent", "tap stop to send" and "Unsupported message". `dist/Vynk-0.1.0-windows.appxbundle` is that
   bundle.
-- **Android CI (run 51574808677, same commit):** success; the Android app was not changed.
+- **Android CI in the fifth bundle (run 51574808677, commit `bc3cdd1`):** success; the Android app was not changed in that bundle.
 - **Static checks:** all XAML, the project file and the manifest are well formed XML; the Windows
   CI compiles the XAML and C# and fails on any error.
 
 Not verified:
 
-- **No Windows 10 Mobile device or emulator was available here.** The fifth bundle was not run on
-  the Lumia 930 here. That the sent-message side, bubble spacing, photo shape, list updates,
-  presence refresh and the status/voice changes behave correctly on the phone is therefore not yet
-  seen; it follows from the code and the CI build.
+- **No Windows 10 Mobile device or emulator was available here.** The fifth and sixth bundles
+  were not run on the Lumia 930 here. That the sent-message side, bubble spacing, photo shape,
+  list updates and presence refresh (fifth bundle) and the message menu, reply bar, outbox across
+  an app restart, photo statuses, profile photo upload, group creation and new pages (sixth bundle)
+  behave correctly on the phone is therefore not yet seen; it follows from the code and the CI
+  build. The fifth bundle's phone result was not reported back yet.
+- **No Android phone or emulator was available here.** The seventh Android build (status viewer
+  tap zones, auto-advance, viewers list, reply draft, status list order, composer fixes, chat
+  drafts, EXIF rotation) was compiled by CI but not clicked through; it follows from the code and
+  the CI build.
 - The fourth bundle's photo list row, contact rows, status rows, sync glyph and pivot header were
   not shown in the latest photos; only the chat page was seen.
 - The exact look on a phone (theme colours, accent, round buttons, tiles) was seen only in the

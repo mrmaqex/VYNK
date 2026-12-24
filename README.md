@@ -16,7 +16,7 @@ without Google Play Services, and a dark and a light theme. Everything runs on S
 | [`dist/Vynk-0.1.0.apk`](dist/Vynk-0.1.0.apk) | Release build. Install this one on a phone. |
 | [`dist/Vynk-0.1.0-debug.apk`](dist/Vynk-0.1.0-debug.apk) | Debug build for testing. |
 
-Both files come from the same source. They report `versionName 0.1.0`, `versionCode 6`, `minSdkVersion 8`, `targetSdkVersion 22`.
+Both files come from the same source. They report `versionName 0.1.0`, `versionCode 7`, `minSdkVersion 8`, `targetSdkVersion 22`.
 
 The files in `dist/` are built from this repository. CI (`.github/workflows/android.yml`) builds the same two APKs and uploads them as the artifact `vynk-0.1.0-apk`.
 
@@ -29,7 +29,7 @@ builds and targets Windows 10 Mobile `10.0.10240` and newer, so it covers the Lu
 Windows CI (`.github/workflows/windows.yml`) builds and signs the bundle.
 
 - On the [v0.1.0 release page](https://github.com/mrmaqex/VYNK/releases/tag/v0.1.0), next to the APKs: `Vynk-0.1.0-windows.appxbundle`, `Vynk.Windows.cer` and `Vynk-0.1.0-windows-dependencies.zip`. The same files are in [`dist/`](dist), and the `vynk-windows-appx` artifact comes from CI.- Install steps, supported features and limits: [`docs/WINDOWS.md`](docs/WINDOWS.md). The bundle is signed with a self-signed test certificate, so the phone must trust the `.cer` first (Developer mode + Device Portal, or WinAppDeployCmd).
-- **Not run on a phone yet:** the Windows app is compiled and packaged by CI, but it was not launched on a Lumia 930 or emulator in this session. Windows support does not change the Android app, which remains the main build.
+- **Not run on a phone yet:** the sixth Windows bundle adds message actions (copy, reply, edit, delete, forward), an offline outbox across app restarts, group creation, profile editing and photo statuses with a 700-character text limit. CI compiled and packaged it, but it was not launched on a Lumia 930 or emulator here; earlier bundles were reported by the user from the phone.
 
 > **Before you install:** the app talks to Supabase directly on every supported Android version,
 > with no helper server and no hosting. Android 5.0 and newer use the system TLS stack; Android 2.2 – 4.4 use
@@ -37,6 +37,10 @@ Windows CI (`.github/workflows/windows.yml`) builds and signs the bundle.
 > Calling (voice and video) was removed in build 5 (`versionCode 5`), so the app no longer spends sync
 > requests or database storage on calls. Build 6 (`versionCode 6`) fixes voice message playback on
 > Android 2.2 – 2.3 (see [Finding 9](docs/COMPATIBILITY.md#finding-9-voice-messages-fail-on-android-22--23-fixed-in-build-6)).
+> Build 7 (`versionCode 7`) keeps the same `versionName 0.1.0` and adds status fixes and features
+> (safe tap zones, auto-advance, viewer list, Reply, list sorting, composer fixes), per-chat
+> message drafts and EXIF rotation for chat and status photos; it was built by CI and not yet
+> run on a phone here.
 
 ## Supported Android versions
 
@@ -63,6 +67,7 @@ No helper server, no proxy and no hosting server is needed for accounts, chats, 
 **Private messaging**
 - Search users by username or display name, open a profile, start a chat.
 - Text messages with sent / delivered / read ticks, reply, edit, delete, forward, copy, search inside the chat.
+- Message drafts: unsent text is saved for each chat when you leave it and restored when you come back (after the app is paused or closed).
 - Pin, archive, mute, mark as read/unread. Unread counters. Typing indicators.
 - Offline outbox: messages are saved to SQLite first, sent when the network returns, kept across restarts, and protected against duplicates by a client UUID.
 - Messages are stored in Supabase, so the same account sees the same history on another device and paging loads older messages in chunks.
@@ -84,7 +89,10 @@ No helper server, no proxy and no hosting server is needed for accounts, chats, 
 
 **Status**
 - Text, picture and video statuses that expire after 24 hours.
-- Viewed/unviewed state, viewer list for your own status, delete your own status.
+- Viewed/unviewed state, viewer list for your own status (tap the view count), delete your own status.
+- Text and photo statuses advance by themselves (7 s and 6 s), videos advance when they end; left/right taps move between statuses; the top bar and Reply button do their own action instead of moving to the next status.
+- Reply to a status opens the direct chat with "Replied to your status" in the message box.
+- The status list puts people with unseen updates first; the newest update is on top.
 - Audience: all contacts, selected contacts, or all contacts except selected people. Enforced in the database.
 
 **Notifications, privacy, safety**
