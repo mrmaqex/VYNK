@@ -15,7 +15,10 @@ project and accounts as the Android app.
 SHA-256 of `dist/Vynk-0.1.0-windows.appxbundle`: `fd5ce6e3a6d395eabd9075327eec357473a570b5fb173ba3368d426d37216b90`.
 
 CI (`.github/workflows/windows.yml`) builds the bundle on `windows-2022` and uploads it as the
-artifact `vynk-windows-appx`.
+artifact `vynk-windows-appx`. The same files are attached to the
+[v0.1.0 release page](https://github.com/mrmaqex/VYNK/releases/tag/v0.1.0) next to the APKs by
+`.github/workflows/release-assets.yml` (`Vynk-0.1.0-windows.appxbundle`, `Vynk.Windows.cer` and
+`Vynk-0.1.0-windows-dependencies.zip`).
 
 ## Device and build support
 

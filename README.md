@@ -28,8 +28,7 @@ accent colour, and round app-bar buttons. The same `.appxbundle` contains **ARM,
 builds and targets Windows 10 Mobile `10.0.10240` and newer, so it covers the Lumia 930 (ARM).
 Windows CI (`.github/workflows/windows.yml`) builds and signs the bundle.
 
-- [`dist/Vynk-0.1.0-windows.appxbundle`](dist/Vynk-0.1.0-windows.appxbundle) and [`dist/Vynk.Windows.cer`](dist/Vynk.Windows.cer) when present in `dist/`, or the `vynk-windows-appx` artifact from CI.
-- Install steps, supported features and limits: [`docs/WINDOWS.md`](docs/WINDOWS.md). The bundle is signed with a self-signed test certificate, so the phone must trust the `.cer` first (Developer mode + Device Portal, or WinAppDeployCmd).
+- On the [v0.1.0 release page](https://github.com/mrmaqex/VYNK/releases/tag/v0.1.0), next to the APKs: `Vynk-0.1.0-windows.appxbundle`, `Vynk.Windows.cer` and `Vynk-0.1.0-windows-dependencies.zip`. The same files are in [`dist/`](dist), and the `vynk-windows-appx` artifact comes from CI.- Install steps, supported features and limits: [`docs/WINDOWS.md`](docs/WINDOWS.md). The bundle is signed with a self-signed test certificate, so the phone must trust the `.cer` first (Developer mode + Device Portal, or WinAppDeployCmd).
 - **Not run on a phone yet:** the Windows app is compiled and packaged by CI, but it was not launched on a Lumia 930 or emulator in this session. Windows support does not change the Android app, which remains the main build.
 
 > **Before you install:** the app talks to Supabase directly on every supported Android version,
