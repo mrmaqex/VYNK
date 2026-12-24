@@ -1,6 +1,7 @@
 using System;
 using Vynk.Windows.Common;
 using Vynk.Windows.Services;
+using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.ApplicationModel.Core;
 using Windows.UI.Core;
@@ -71,7 +72,7 @@ namespace Vynk.Windows
             }
         }
 
-        private void OnSuspending(object sender, Windows.ApplicationModel.SuspendingEventArgs e)
+        private void OnSuspending(object sender, SuspendingEventArgs e)
         {
             SyncService.Stop();
         }

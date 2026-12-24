@@ -81,7 +81,7 @@ namespace Vynk.Windows.Services
                 }
                 if (json != null)
                 {
-                    request.Content = new HttpStringContent(json, Windows.Storage.Streams.UnicodeEncoding.Utf8, "application/json");
+                    request.Content = new HttpStringContent(json, UnicodeEncoding.Utf8, "application/json");
                 }
                 else if (raw != null)
                 {

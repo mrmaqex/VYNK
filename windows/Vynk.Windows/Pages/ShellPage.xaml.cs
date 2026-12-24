@@ -3,6 +3,7 @@ using Vynk.Windows.Common;
 using Vynk.Windows.Services;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
 
 namespace Vynk.Windows.Pages
@@ -49,7 +50,7 @@ namespace Vynk.Windows.Pages
             b.Margin = new Thickness(10, 0, 10, 0);
             ToolTipService.SetToolTip(b, tip);
             FontIcon icon = new FontIcon();
-            icon.FontFamily = new Windows.UI.Xaml.Media.FontFamily("Segoe MDL2 Assets");
+            icon.FontFamily = new FontFamily("Segoe MDL2 Assets");
             icon.Glyph = glyph;
             icon.FontSize = 17;
             icon.Foreground = Theme.Brush("VynkForegroundBrush");

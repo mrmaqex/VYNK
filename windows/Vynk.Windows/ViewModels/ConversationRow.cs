@@ -300,19 +300,19 @@ namespace Vynk.Windows.ViewModels
         }
         private string _senderName = "";
 
-        public Windows.UI.Xaml.Visibility SenderVisibility
+        public global::Windows.UI.Xaml.Visibility SenderVisibility
         {
-            get { return (!_isSelf && !IsSystem) ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed; }
+            get { return (!_isSelf && !IsSystem) ? global::Windows.UI.Xaml.Visibility.Visible : global::Windows.UI.Xaml.Visibility.Collapsed; }
         }
 
-        public Windows.UI.Xaml.Visibility BubbleVisibility
+        public global::Windows.UI.Xaml.Visibility BubbleVisibility
         {
-            get { return IsSystem ? Windows.UI.Xaml.Visibility.Collapsed : Windows.UI.Xaml.Visibility.Visible; }
+            get { return IsSystem ? global::Windows.UI.Xaml.Visibility.Collapsed : global::Windows.UI.Xaml.Visibility.Visible; }
         }
 
-        public Windows.UI.Xaml.Visibility SystemVisibility
+        public global::Windows.UI.Xaml.Visibility SystemVisibility
         {
-            get { return IsSystem ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed; }
+            get { return IsSystem ? global::Windows.UI.Xaml.Visibility.Visible : global::Windows.UI.Xaml.Visibility.Collapsed; }
         }
 
         public string Text
@@ -325,19 +325,19 @@ namespace Vynk.Windows.ViewModels
             }
         }
 
-        public Windows.UI.Xaml.Visibility TextVisibility
+        public global::Windows.UI.Xaml.Visibility TextVisibility
         {
-            get { return (IsText && !IsImage && !IsVoice) ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed; }
+            get { return (IsText && !IsImage && !IsVoice) ? global::Windows.UI.Xaml.Visibility.Visible : global::Windows.UI.Xaml.Visibility.Collapsed; }
         }
 
-        public Windows.UI.Xaml.Visibility ImageVisibility
+        public global::Windows.UI.Xaml.Visibility ImageVisibility
         {
-            get { return IsImage ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed; }
+            get { return IsImage ? global::Windows.UI.Xaml.Visibility.Visible : global::Windows.UI.Xaml.Visibility.Collapsed; }
         }
 
-        public Windows.UI.Xaml.Visibility ImagePlaceholderVisibility
+        public global::Windows.UI.Xaml.Visibility ImagePlaceholderVisibility
         {
-            get { return (IsImage && ImageSource == null) ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed; }
+            get { return (IsImage && ImageSource == null) ? global::Windows.UI.Xaml.Visibility.Visible : global::Windows.UI.Xaml.Visibility.Collapsed; }
         }
 
         public string ImagePlaceholderText
@@ -345,9 +345,9 @@ namespace Vynk.Windows.ViewModels
             get { return ImageFailed ? "Photo could not load. Tap to retry." : (ImageLoading ? "Loading photo..." : "Tap to load photo"); }
         }
 
-        public Windows.UI.Xaml.Visibility VoiceVisibility
+        public global::Windows.UI.Xaml.Visibility VoiceVisibility
         {
-            get { return IsVoice ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed; }
+            get { return IsVoice ? global::Windows.UI.Xaml.Visibility.Visible : global::Windows.UI.Xaml.Visibility.Collapsed; }
         }
 
         public string VoiceGlyph
@@ -370,37 +370,37 @@ namespace Vynk.Windows.ViewModels
             get { return IsImage && !string.IsNullOrEmpty(Body) ? Body : (IsVoice && !string.IsNullOrEmpty(Body) ? Body : ""); }
         }
 
-        public Windows.UI.Xaml.Visibility CaptionVisibility
+        public global::Windows.UI.Xaml.Visibility CaptionVisibility
         {
-            get { return ((IsImage || IsVoice) && !string.IsNullOrEmpty(Body)) ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed; }
+            get { return ((IsImage || IsVoice) && !string.IsNullOrEmpty(Body)) ? global::Windows.UI.Xaml.Visibility.Visible : global::Windows.UI.Xaml.Visibility.Collapsed; }
         }
 
-        private static Windows.UI.Xaml.Media.Brush B(string key)
+        private static global::Windows.UI.Xaml.Media.Brush B(string key)
         {
             return Theme.Brush(key);
         }
 
-        public Windows.UI.Xaml.Media.Brush CaptionBrush
+        public global::Windows.UI.Xaml.Media.Brush CaptionBrush
         {
             get { return B(IsSelf ? "AccentContrastBrush" : "VynkForegroundBrush"); }
         }
 
-        public Windows.UI.Xaml.Media.Brush VoiceForeground
+        public global::Windows.UI.Xaml.Media.Brush VoiceForeground
         {
             get { return B(IsSelf ? "AccentContrastBrush" : "AccentBrush"); }
         }
 
-        public Windows.UI.Xaml.HorizontalAlignment BubbleAlign
+        public global::Windows.UI.Xaml.HorizontalAlignment BubbleAlign
         {
-            get { return _isSelf ? Windows.UI.Xaml.HorizontalAlignment.Right : Windows.UI.Xaml.HorizontalAlignment.Left; }
+            get { return _isSelf ? global::Windows.UI.Xaml.HorizontalAlignment.Right : global::Windows.UI.Xaml.HorizontalAlignment.Left; }
         }
 
-        public Windows.UI.Xaml.Media.Brush BubbleBrush
+        public global::Windows.UI.Xaml.Media.Brush BubbleBrush
         {
             get { return B(_isSelf ? "AccentBrush" : "VynkOtherBubbleBrush"); }
         }
 
-        public Windows.UI.Xaml.Media.Brush BubbleTextBrush
+        public global::Windows.UI.Xaml.Media.Brush BubbleTextBrush
         {
             get
             {
@@ -410,9 +410,9 @@ namespace Vynk.Windows.ViewModels
             }
         }
 
-        public Windows.UI.Xaml.CornerRadius BubbleCorner
+        public global::Windows.UI.Xaml.CornerRadius BubbleCorner
         {
-            get { return new Windows.UI.Xaml.CornerRadius(14, 14, _isSelf ? 4 : 14, _isSelf ? 14 : 4); }
+            get { return new global::Windows.UI.Xaml.CornerRadius(14, 14, _isSelf ? 4 : 14, _isSelf ? 14 : 4); }
         }
 
         public string MetaText
@@ -424,14 +424,14 @@ namespace Vynk.Windows.ViewModels
             }
         }
 
-        public Windows.UI.Xaml.Media.Brush MetaBrush
+        public global::Windows.UI.Xaml.Media.Brush MetaBrush
         {
             get { return B(IsSelf ? "AccentContrastBrush" : "VynkSecondaryBrush"); }
         }
 
-        public Windows.UI.Xaml.Visibility TickVisibility
+        public global::Windows.UI.Xaml.Visibility TickVisibility
         {
-            get { return (_isSelf && Status == "sent" && !IsSystem) ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed; }
+            get { return (_isSelf && Status == "sent" && !IsSystem) ? global::Windows.UI.Xaml.Visibility.Visible : global::Windows.UI.Xaml.Visibility.Collapsed; }
         }
 
         public string TickText
@@ -444,9 +444,9 @@ namespace Vynk.Windows.ViewModels
             }
         }
 
-        public Windows.UI.Xaml.Visibility ErrorVisibility
+        public global::Windows.UI.Xaml.Visibility ErrorVisibility
         {
-            get { return Status == "failed" ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed; }
+            get { return Status == "failed" ? global::Windows.UI.Xaml.Visibility.Visible : global::Windows.UI.Xaml.Visibility.Collapsed; }
         }
 
         public string ErrorText
