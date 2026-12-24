@@ -37,9 +37,9 @@ namespace Vynk.Windows.Pages
             foreach (string hex in Palette)
             {
                 Button b = new Button();
+                b.Style = (Style)Application.Current.Resources["SwatchButtonStyle"];
                 b.Width = 40;
                 b.Height = 40;
-                b.CornerRadius = new CornerRadius(20);
                 b.Padding = new Thickness(0);
                 b.Margin = new Thickness(0, 0, 10, 0);
                 b.MinWidth = 0;
