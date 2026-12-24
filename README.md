@@ -20,6 +20,18 @@ Both files come from the same source. They report `versionName 0.1.0`, `versionC
 
 The files in `dist/` are built from this repository. CI (`.github/workflows/android.yml`) builds the same two APKs and uploads them as the artifact `vynk-0.1.0-apk`.
 
+### Windows 10 Mobile
+
+VYNK 0.1.0 also has a **Windows 10 Mobile app** (UWP, C# + XAML, no third-party libraries) in
+[`windows/`](windows) with the **Windows Phone 8.1 look**: lowercase Pivot headers, phone theme and
+accent colour, and round app-bar buttons. The same `.appxbundle` contains **ARM, x86 and x64**
+builds and targets Windows 10 Mobile `10.0.10240` and newer, so it covers the Lumia 930 (ARM).
+Windows CI (`.github/workflows/windows.yml`) builds and signs the bundle.
+
+- [`dist/Vynk-0.1.0-windows.appxbundle`](dist/Vynk-0.1.0-windows.appxbundle) and [`dist/Vynk.Windows.cer`](dist/Vynk.Windows.cer) when present in `dist/`, or the `vynk-windows-appx` artifact from CI.
+- Install steps, supported features and limits: [`docs/WINDOWS.md`](docs/WINDOWS.md). The bundle is signed with a self-signed test certificate, so the phone must trust the `.cer` first (Developer mode + Device Portal, or WinAppDeployCmd).
+- **Not run on a phone yet:** the Windows app is compiled and packaged by CI, but it was not launched on a Lumia 930 or emulator in this session. Windows support does not change the Android app, which remains the main build.
+
 > **Before you install:** the app talks to Supabase directly on every supported Android version,
 > with no helper server and no hosting. Android 5.0 and newer use the system TLS stack; Android 2.2 – 4.4 use
 > a TLS 1.2 client built into the app (see [Old Android versions and TLS](#old-android-versions-and-tls)).
@@ -196,9 +208,10 @@ app/src/main/java/com/vynk/app/
   ui/            theme palette, base activities, shell, widgets
   util/          JSON, prefs, time, tasks, errors
 supabase/        SQL migrations (schema, RLS, RPC, storage, mutations)
+windows/         Windows 10 Mobile UWP app (C# + XAML) and its signing certificate
 scripts/         backend smoke test generator
-docs/            assets, screenshots, setup and compatibility notes
-dist/            built APKs for version 0.1.0
+docs/            assets, screenshots, setup, compatibility and Windows notes
+dist/            built APKs (and Windows bundle) for version 0.1.0
 ```
 
 ## License
