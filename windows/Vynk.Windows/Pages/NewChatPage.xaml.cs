@@ -14,7 +14,7 @@ using Windows.UI.Xaml.Navigation;
 namespace Vynk.Windows.Pages
 {
     /// <summary>Search people by name or username, then open a chat or a profile.</summary>
-    public sealed partial class NewChatPage : VynkPage
+    public sealed partial class NewChatPage : Page
     {
         private bool _searching;
         private bool _opening;

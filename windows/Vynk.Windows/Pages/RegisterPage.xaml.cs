@@ -9,7 +9,7 @@ using Windows.UI.Xaml.Controls;
 namespace Vynk.Windows.Pages
 {
     /// <summary>Create a new VYNK account.</summary>
-    public sealed partial class RegisterPage : VynkPage
+    public sealed partial class RegisterPage : Page
     {
         private bool _busy;
         private static readonly Regex UsernamePattern = new Regex("^[a-z0-9_]{3,20}$", RegexOptions.Compiled);

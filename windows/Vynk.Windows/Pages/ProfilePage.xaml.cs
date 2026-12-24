@@ -11,7 +11,7 @@ using Windows.UI.Xaml.Navigation;
 namespace Vynk.Windows.Pages
 {
     /// <summary>Public profile of another user: message, add or remove contact, block or unblock.</summary>
-    public sealed partial class ProfilePage : VynkPage
+    public sealed partial class ProfilePage : Page
     {
         private string _userId;
         private Profile _profile;

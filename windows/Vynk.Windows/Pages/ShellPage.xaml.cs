@@ -9,7 +9,7 @@ using Windows.UI.Xaml.Navigation;
 namespace Vynk.Windows.Pages
 {
     /// <summary>Main pivot host: chats, contacts, status, settings, with a round-button app bar.</summary>
-    public sealed partial class ShellPage : VynkPage
+    public sealed partial class ShellPage : Page, IBackHandler
     {
         public ShellPage()
         {
@@ -24,7 +24,7 @@ namespace Vynk.Windows.Pages
             BuildAppBar();
         }
 
-        protected override bool HandleBack()
+        public bool OnBackPressed()
         {
             if (RootPivot.SelectedIndex != 0)
             {

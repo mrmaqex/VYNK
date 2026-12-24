@@ -10,7 +10,7 @@ using Windows.UI.Xaml.Input;
 namespace Vynk.Windows.Pages
 {
     /// <summary>Sign in with email and password.</summary>
-    public sealed partial class LoginPage : VynkPage
+    public sealed partial class LoginPage : Page, IBackHandler
     {
         private bool _busy;
 
@@ -19,9 +19,9 @@ namespace Vynk.Windows.Pages
             InitializeComponent();
         }
 
-        protected override bool HandleBack()
+        // The login page is the root: a back press should not return to the shell.
+        public bool OnBackPressed()
         {
-            // The login page is the root: a back press should not return to the shell.
             return true;
         }
 

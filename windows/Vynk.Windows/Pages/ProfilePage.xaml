@@ -1,8 +1,7 @@
-<common:VynkPage
+<Page
     x:Class="Vynk.Windows.Pages.ProfilePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:common="using:Vynk.Windows.Common"
     xmlns:controls="using:Vynk.Windows.Controls">
     <Grid Background="{ThemeResource VynkBackgroundBrush}">
         <Grid.RowDefinitions>
@@ -52,4 +51,4 @@
             </StackPanel>
         </ScrollViewer>
     </Grid>
-</common:VynkPage>
+</Page>

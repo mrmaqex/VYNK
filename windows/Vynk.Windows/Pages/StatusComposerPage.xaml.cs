@@ -9,7 +9,7 @@ using Windows.UI.Xaml.Media;
 namespace Vynk.Windows.Pages
 {
     /// <summary>Compose a text status with a background colour. Photos and videos are supported by the server, not in this version.</summary>
-    public sealed partial class StatusComposerPage : VynkPage
+    public sealed partial class StatusComposerPage : Page
     {
         private static readonly string[] Palette =
         {

@@ -204,13 +204,14 @@
       <DependentUpon>StatusView.xaml</DependentUpon>
     </Compile>
     <Compile Include="Common\ApiErrors.cs" />
+    <Compile Include="Common\BackButton.cs" />
+    <Compile Include="Common\Boot.cs" />
     <Compile Include="Common\Converters.cs" />
     <Compile Include="Common\Dialogs.cs" />
     <Compile Include="Common\Format.cs" />
     <Compile Include="Common\JsonX.cs" />
     <Compile Include="Common\Nav.cs" />
     <Compile Include="Common\Theme.cs" />
-    <Compile Include="Common\VynkPage.cs" />
     <Compile Include="Models\ChatMessage.cs" />
     <Compile Include="Models\Conversation.cs" />
     <Compile Include="Models\Profile.cs" />

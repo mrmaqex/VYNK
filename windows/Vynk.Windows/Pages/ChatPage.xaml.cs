@@ -30,7 +30,7 @@ namespace Vynk.Windows.Pages
     /// One conversation: text, photo and voice messages, receipts, typing, load older messages.
     /// Everything is in memory; messages are sent directly and retried by tapping a failed bubble.
     /// </summary>
-    public sealed partial class ChatPage : VynkPage
+    public sealed partial class ChatPage : Page, IBackHandler
     {
         private string _convId;
         private string _myId;
@@ -111,7 +111,7 @@ namespace Vynk.Windows.Pages
             base.OnNavigatedFrom(e);
         }
 
-        protected override bool HandleBack()
+        public bool OnBackPressed()
         {
             if (ImageOverlay.Visibility == Visibility.Visible)
             {
@@ -123,7 +123,7 @@ namespace Vynk.Windows.Pages
                 CancelRecording();
                 return true;
             }
-            return base.HandleBack();
+            return false;
         }
 
         private static string CurrentUserId()

@@ -15,7 +15,7 @@ using Windows.UI.Xaml.Navigation;
 namespace Vynk.Windows.Pages
 {
     /// <summary>Full-screen status viewer for one user. Tap the right half for the next status, left half for the previous one.</summary>
-    public sealed partial class StatusViewerPage : VynkPage
+    public sealed partial class StatusViewerPage : Page
     {
         private string _userId;
         private string _myId;

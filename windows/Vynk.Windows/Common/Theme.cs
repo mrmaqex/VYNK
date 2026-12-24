@@ -66,14 +66,42 @@ namespace Vynk.Windows.Common
                 SetBrush(res, "VynkOnlineBrush", 16, 124, 16);
                 SetBrush(res, "VynkErrorBrush", 196, 43, 28);
             }
-            res["AccentBrush"] = new SolidColorBrush(accent);
-            res["AccentSoftBrush"] = new SolidColorBrush(Color.FromArgb(56, accent.R, accent.G, accent.B));
-            res["AccentContrastBrush"] = new SolidColorBrush(AccentContrast);
+            SetBrush(res, "AccentBrush", accent);
+            SetBrush(res, "AccentSoftBrush", Color.FromArgb(56, accent.R, accent.G, accent.B));
+            SetBrush(res, "AccentContrastBrush", AccentContrast);
         }
 
+        /// <summary>
+        /// Change the colour of the existing brush from App.xaml. The brush object stays the same, so
+        /// every {ThemeResource} / {StaticResource} reference keeps working. A resource is replaced only
+        /// when its key is missing.
+        /// </summary>
         private static void SetBrush(ResourceDictionary res, string key, byte r, byte g, byte b)
         {
-            res[key] = new SolidColorBrush(Color.FromArgb(255, r, g, b));
+            SetBrush(res, key, Color.FromArgb(255, r, g, b));
+        }
+
+        private static void SetBrush(ResourceDictionary res, string key, Color color)
+        {
+            try
+            {
+                SolidColorBrush existing = res[key] as SolidColorBrush;
+                if (existing != null)
+                {
+                    existing.Color = color;
+                    return;
+                }
+            }
+            catch
+            {
+            }
+            try
+            {
+                res[key] = new SolidColorBrush(color);
+            }
+            catch
+            {
+            }
         }
 
         public static SolidColorBrush Brush(string key)

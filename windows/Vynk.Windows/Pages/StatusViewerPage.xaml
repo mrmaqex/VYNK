@@ -1,8 +1,7 @@
-<common:VynkPage
+<Page
     x:Class="Vynk.Windows.Pages.StatusViewerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:common="using:Vynk.Windows.Common"
     xmlns:controls="using:Vynk.Windows.Controls">
     <Grid x:Name="RootGrid" Background="#FF176BFF">
         <Grid.RowDefinitions>
@@ -57,4 +56,4 @@
         <!-- Bottom counter -->
         <TextBlock x:Name="CounterText" Grid.Row="2" FontSize="12" Foreground="#CCFFFFFF" HorizontalAlignment="Center" Margin="0,8,0,14" />
     </Grid>
-</common:VynkPage>
+</Page>
