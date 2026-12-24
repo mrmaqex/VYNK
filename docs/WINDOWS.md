@@ -12,10 +12,12 @@ project and accounts as the Android app.
 | `dist/Vynk.Windows.cer` | The signing certificate. The phone must trust it before it installs the app. |
 | `dist/windows-dependencies/ARM/` (also `x86/`, `x64/`) | Framework packages the bundle depends on: .NET Native Framework 1.7, .NET Native Runtime 1.7 and VCLibs 14.00. Install these first only if the phone reports a missing dependency. |
 
-SHA-256 of `dist/Vynk-0.1.0-windows.appxbundle`: `d3542a7bbf48128043a61536467a72679079ee857998f8319bc9f58879dea4fe`
-(2,066,231 bytes). This is the bundle rebuilt on 2026-12-24 with the startup fix for build 15254
-(see [Troubleshooting](#troubleshooting-app-closes-right-after-the-splash-screen)); the first
-bundle had SHA-256 `fd5ce6e3a6d395eabd9075327eec357473a570b5fb173ba3368d426d37216b90`.
+SHA-256 of `dist/Vynk-0.1.0-windows.appxbundle`: `6a110c8f29e41bc487966e4742c168d92013ad939caadaa0ab5934b5a9ddb3db`
+(2,075,662 bytes). This is the bundle rebuilt on 2026-12-24 from commit `dada994` (CI run
+51562947818): plain `Page` roots, no runtime resource replacement, a startup trace and an on-screen
+error screen (see [Troubleshooting](#troubleshooting-app-closes-right-after-the-splash-screen)).
+Earlier bundles: `d3542a7bbf48128043a61536467a72679079ee857998f8319bc9f58879dea4fe` (2,066,231 bytes),
+`fd5ce6e3a6d395eabd9075327eec357473a570b5fb173ba3368d426d37216b90` (2,041,065 bytes).
 
 CI (`.github/workflows/windows.yml`) builds the bundle on `windows-2022` and uploads it as the
 artifact `vynk-windows-appx`. The same files are attached to the
@@ -124,23 +126,34 @@ the app connects with HTTPS and the certificate checks fail with a wrong clock.
 
 ## Troubleshooting: app closes right after the splash screen
 
-The first CI bundle used `Control.CornerRadius` on buttons (in `App.xaml` and in
-`StatusComposerPage`). That property exists only on Windows 10 build 17763 (1809) and newer
-(Microsoft documentation: "Windows 10, version 1809, introduced in 10.0.17763.0"). The Lumia 930
-runs Windows 10 Mobile build 15254 (1709), so the app stopped with an error as soon as `App.xaml`
-was loaded — right after the splash screen.
+Two phone reports, two bundles so far:
 
-The current bundle fixes this. The round buttons now get their shape from a `Border` with
-`CornerRadius` inside a `ControlTemplate` (`Border.CornerRadius` exists on every build), through
-`CircleButtonStyle` and `SwatchButtonStyle` in `App.xaml`.
+1. **First report: the app closed right after opening.** Cause: the first bundle used
+   `Control.CornerRadius` on buttons (in `App.xaml` and in `StatusComposerPage`). That property
+   exists only on Windows 10 build 17763 (1809) and newer (Microsoft documentation: "Windows 10,
+   version 1809, introduced in 10.0.17763.0"). The Lumia 930 runs Windows 10 Mobile build 15254
+   (1709). The round buttons now get their shape from a `Border` with `CornerRadius` inside a
+   `ControlTemplate` (`Border.CornerRadius` exists on every build), through `CircleButtonStyle` and
+   `SwatchButtonStyle` in `App.xaml`.
+2. **Second report: the splash logo showed for a few seconds, then the app closed again, with no
+   error dialog.** The cause of this one is **not confirmed yet**. The current bundle (third) does
+   three things to find and fix it:
+   - Pages are plain `Page` classes again; the custom `VynkPage` base class was removed as XAML root
+     (the hardware back button is handled once in `App` by `Common/BackButton.cs`).
+   - `Theme.Apply` now changes the `Color` of the existing brush resources from `App.xaml` instead
+     of replacing dictionary entries at startup.
+   - `Common/Boot.cs` writes each startup step to `LocalState\startup.log` and to
+     `ApplicationData.LocalSettings["boot_log"]`. Errors from `OnLaunched`, `Frame.NavigationFailed`
+     and `UnhandledException` are shown on screen in a plain code-built error screen (no XAML, no
+     styles) and written to `LocalState\crash.log`. The app no longer closes without a message.
 
-If the app still stops or shows **"VYNK stopped with an error"**:
+If the app still closes, or shows an error screen such as **"VYNK could not start"**, **"VYNK could
+not open a page"** or **"VYNK stopped with an error"**:
 
-- The dialog shows the error type, message and stack trace. Please send that text.
-- The app also writes the same text to `crash.log` in its local app data folder
-  (`ApplicationData.Current.LocalFolder"), via the `UnhandledException` handler in `App.xaml.cs`.
-- An unhandled error no longer closes the app without a message; the dialog stays until you tap
-  **ok**.
+- Send a photo of the error screen text (error type, message, stack trace).
+- Or read `startup.log` and `crash.log` from the phone: Device Portal → **File Explorer** →
+  **LocalAppData** → **Vynk.Windows…** → **LocalState**. `startup.log` also shows how far the app
+  got when no error screen appears.
 
 ## Signing certificate
 
@@ -180,6 +193,10 @@ Notes about the build:
 - Do **not** use `Control.CornerRadius` (on `Button`, `TextBox` and so on): it needs build 17763 and
   crashes the app on the Lumia 930 (15254). For round buttons, put a `Border` with `CornerRadius` in
   a `ControlTemplate`, as `CircleButtonStyle` and `SwatchButtonStyle` do.
+- Keep `<Page>` as the XAML root of pages, with code-behind classes that derive from `Page`. The
+  app first used a custom `VynkPage : Page` base class as XAML root; it was removed while looking
+  for the second startup crash. The back button is handled in `Common/BackButton.cs`; pages that
+  need special back behaviour implement `IBackHandler`.
 - `Properties/Default.rd.xml` keeps metadata for the app assembly so classic `{Binding}` works in
   the .NET Native build.
 - The project is a classic UWP `.csproj` with explicit file lists: if you add a page, view, control
@@ -189,21 +206,22 @@ Notes about the build:
 
 Verified in this session:
 
-- **Build (GitHub Actions, `windows-2022`, run 51557224178, commit `315d413`):** the C# and XAML
+- **Build (GitHub Actions, `windows-2022`, run 51562947818, commit `dada994`):** the C# and XAML
   compiled, the .NET Native compiler **1.7.6** produced `ilc` output for **ARM, x64 and x86**, and
-  MSBuild created `Vynk.Windows_0.1.0.0_ARM.appx`, `_x64.appx`, `_x86.appx` and the bundle
-  `Vynk.Windows_0.1.0.0_x86_x64_ARM.appxbundle` (2,066,231 bytes, SHA-256 `d3542a7b…a4fe`), signed
-  with the `CN=VYNK` certificate. The artifact `vynk-windows-appx` was downloaded: the bundle holds
-  the ARM, x64 and x86 packages plus the scale-100/200/400 resource packages; `AppxSignature.p7x`
-  is present on the bundle and on the ARM package. `dist/Vynk-0.1.0-windows.appxbundle` is that
-  bundle.
-- **Startup crash fix (from the phone report):** the first bundle set `Control.CornerRadius` in
-  `App.xaml` (a style setter) and in `StatusComposerPage`, which needs Windows 10 build 17763 and
-  is not present on the Lumia 930's build 15254. The other XAML properties used in the app exist
-  since 10240. In the new ARM payload `Vynk.Windows.dll` the `SwatchButtonStyle` template and the
-  crash-log text are present, and there is one `CornerRadius` reference fewer than in the old
-  payload. The rebuilt bundle was **not** run on a phone here, so the fix is not confirmed on a
-  device yet.
+  MSBuild created the bundle `Vynk.Windows_0.1.0.0_x86_x64_ARM.appxbundle` (2,075,662 bytes,
+  SHA-256 `6a110c8f…b3db`), signed with the `CN=VYNK` certificate. The artifact `vynk-windows-appx`
+  was downloaded: the bundle holds the ARM, x64 and x86 packages plus the scale-100/200/400
+  resource packages; `AppxSignature.p7x` is present on the bundle and on the ARM package. In the
+  new ARM payload `Vynk.Windows.dll` the strings `startup.log`, `boot_log` and `VYNK could not open
+  a page` are present, and the XAML type list no longer has a `VynkPage` activator.
+  `dist/Vynk-0.1.0-windows.appxbundle` is that bundle.
+- **Startup crash (from two phone reports):** the first bundle set `Control.CornerRadius` in
+  `App.xaml` (a style setter) and in `StatusComposerPage`; that property needs Windows 10 build
+  17763 and is not present on the Lumia 930's build 15254. The second bundle removed it, but the
+  phone report says the splash logo shows for a few seconds and then the app closes again. That
+  second cause is **not confirmed**: the third bundle removes the custom page base class, stops
+  replacing app resources at startup, and adds the startup trace, error screen and `crash.log`.
+  None of the three bundles was run on a phone here, so no fix is confirmed on a device yet.
 - **Static checks:** all XAML, the project file and the manifest are well formed XML; the Windows
   CI compiles the XAML and C# and fails on any error.
 - **Tile images:** the PNG assets were rendered on a dark background to check that the white mark
@@ -212,10 +230,11 @@ Verified in this session:
 Not verified:
 
 - **No Windows 10 Mobile device or emulator was available here.** The app was not launched on a
-  Lumia 930 here. The only device evidence is the user's report that the first bundle closed right
-  after the splash screen; the rebuilt bundle has not been tried on the phone yet, so the UI, sign
-  in, sync, photo picking, microphone recording, voice playback, certificate install and Device
-  Portal deployment are still untested on a real phone.
+  Lumia 930 here. The only device evidence is the user's two reports: the first bundle closed right
+  after opening, and the second bundle showed the splash logo for a few seconds and then closed.
+  The third bundle has not been tried on the phone yet, so the UI, sign in, sync, photo picking,
+  microphone recording, voice playback, certificate install and Device Portal deployment are still
+  untested on a real phone.
 - The exact look on a phone (theme colours, accent, round buttons, tiles) follows the code and
   assets but was not seen on a device.
 - Supabase was not called from the Windows app in this session. The requests follow the same
