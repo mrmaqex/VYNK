@@ -19,6 +19,22 @@ without Google Play Services, and a dark and a light theme. Everything runs on S
 
 The files in `dist/` are built from this repository. CI (`.github/workflows/android.yml`) builds the same two APKs and uploads them as the artifact `vynk-0.1.0-apk`.
 
+### Windows 10 Mobile
+
+VYNK 0.1.0 also has a **Windows 10 Mobile app** (UWP, C# + XAML, no third-party libraries). It uses the same Supabase project and accounts as the Android app and has the **Windows Phone 8.1 look**: lowercase Pivot headers, phone theme and accent colour, and round app-bar buttons.
+
+**Compatibility**
+- **Works on:** Windows 10 Mobile phones, build **10.0.10240 or newer** — for example the Lumia 930 on Windows 10 Mobile build 15254, the phone used to test the app. Windows 10 PCs and tablets use the same bundle (x86 / x64).
+- **Does not work on Windows Phone 8.1.** That system cannot install a UWP app that needs Windows 10 Mobile 10.0.10240 or newer; only the look of the app copies Windows Phone 8.1.
+- **Not run on a phone yet:** the current bundle (bundle 6) was compiled and checked by CI only. Earlier bundles (3 and 4) were run on the Lumia 930 by the user.
+
+**Windows files on the [v0.1.0 release page](https://github.com/mrmaqex/VYNK/releases/tag/v0.1.0):**
+- `Vynk-0.1.0-windows.appxbundle` — one bundle with **ARM, x86 and x64**. Install this on the phone.
+- `Vynk.Windows.cer` — signing certificate. The phone must trust it first.
+- `Vynk-0.1.0-windows-dependencies.zip` — framework packages, only if the phone reports a missing dependency.
+
+Install steps and the feature list are in the release notes. The Windows app source, `docs/WINDOWS.md` and the Windows bundle in `dist/` are on the `freebuff/f51d65328a4eb3899d1ae0a5` work branch for now (not merged into `main`).
+
 > **Before you install:** the app talks to Supabase directly on every supported Android version,
 > with no helper server and no hosting. Android 5.0 and newer use the system TLS stack; Android 2.2 – 4.4 use
 > a TLS 1.2 client built into the app (see [Old Android versions and TLS](#old-android-versions-and-tls)).
