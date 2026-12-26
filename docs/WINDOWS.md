@@ -53,10 +53,12 @@ artifact `vynk-windows-appx`. The same files are attached to the
 
 | Device | Architecture used | Notes |
 | --- | --- | --- |
-| Lumia 930 (Windows 10 Mobile, up to 10.0.15254) | ARM | ARM package is inside the bundle |
+| Lumia 930 (Windows 10 Mobile, build 15254) | ARM | The phone used to test bundles 3 and 4; the ARM package is inside the bundle |
 | Other Windows 10 Mobile phones, build 10.0.10240 or newer | ARM | `MinVersion` is 10.0.10240.0 (the first Windows 10 Mobile release) |
 | Windows 10 PC, tablet or emulator | x86 or x64 | same bundle |
 
+- **Not for Windows Phone 8.1.** It cannot install a UWP app that needs Windows 10 Mobile
+  10.0.10240 or newer. Only the look of the app copies Windows Phone 8.1.
 - One bundle contains all three architectures: **ARM, x86 and x64**. `MaxVersionTested` is 10.0.19041.0.
 - All three are compiled with the .NET Native toolchain (1.7.6, the version that still supports
   `MinVersion 10.0.10240.0`), so the app does not need the .NET runtime on the phone.

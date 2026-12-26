@@ -25,8 +25,10 @@ The files in `dist/` are built from this repository. CI (`.github/workflows/andr
 VYNK 0.1.0 also has a **Windows 10 Mobile app** (UWP, C# + XAML, no third-party libraries) in
 [`windows/`](windows) with the **Windows Phone 8.1 look**: lowercase Pivot headers, phone theme and
 accent colour, and round app-bar buttons. The same `.appxbundle` contains **ARM, x86 and x64**
-builds and targets Windows 10 Mobile `10.0.10240` and newer, so it covers the Lumia 930 (ARM).
-Windows CI (`.github/workflows/windows.yml`) builds and signs the bundle.
+builds and targets Windows 10 Mobile `10.0.10240` and newer. The Lumia 930 on Windows 10 Mobile
+build 15254 (the test phone) uses the ARM build. **It does not run on Windows Phone 8.1** — that
+system cannot install a Windows 10 Mobile app. Windows CI (`.github/workflows/windows.yml`) builds
+and signs the bundle.
 
 - On the [v0.1.0 release page](https://github.com/mrmaqex/VYNK/releases/tag/v0.1.0), next to the APKs: `Vynk-0.1.0-windows.appxbundle`, `Vynk.Windows.cer` and `Vynk-0.1.0-windows-dependencies.zip`. The same files are in [`dist/`](dist), and the `vynk-windows-appx` artifact comes from CI.- Install steps, supported features and limits: [`docs/WINDOWS.md`](docs/WINDOWS.md). The bundle is signed with a self-signed test certificate, so the phone must trust the `.cer` first (Developer mode + Device Portal, or WinAppDeployCmd).
 - **Not run on a phone yet:** the sixth Windows bundle adds message actions (copy, reply, edit, delete, forward), an offline outbox across app restarts, group creation, profile editing and photo statuses with a 700-character text limit. CI compiled and packaged it, but it was not launched on a Lumia 930 or emulator here; earlier bundles were reported by the user from the phone.
