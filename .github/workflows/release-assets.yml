@@ -32,9 +32,9 @@ jobs:
             echo "Could not read versionName from app/build.gradle" >&2
             exit 1
           fi
-          ls -la dist/*.apk "dist/Vynk-${VERSION}-windows.appxbundle" dist/Vynk.Windows.cer
+          ls -la dist/Vynk-"${VERSION}"*.apk "dist/Vynk-${VERSION}-windows.appxbundle" dist/Vynk.Windows.cer
           mkdir -p release-out
-          cp dist/*.apk "dist/Vynk-${VERSION}-windows.appxbundle" dist/Vynk.Windows.cer release-out/
+          cp dist/Vynk-"${VERSION}"*.apk "dist/Vynk-${VERSION}-windows.appxbundle" dist/Vynk.Windows.cer release-out/
           (cd dist && zip -q -r "../release-out/Vynk-${VERSION}-windows-dependencies.zip" windows-dependencies)
           ls -la release-out
           gh release upload "$TAG" release-out/* --clobber
