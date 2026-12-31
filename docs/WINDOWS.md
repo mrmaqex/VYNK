@@ -1,71 +1,56 @@
-# VYNK for Windows 10 Mobile (APPX)
+# VYNK for Windows 10 Mobile (APPX) - 0.2.0
 
-VYNK 0.1.0 includes a Windows 10 Mobile app in [`windows/Vynk.Windows`](../windows/Vynk.Windows).
+VYNK 0.2.0 includes a Windows 10 Mobile app in [`windows/Vynk.Windows`](../windows/Vynk.Windows).
 It is a UWP app written in C# and XAML with no third-party libraries, and it uses the same Supabase
-project and accounts as the Android app.
+project and accounts as the Android apps. Version 0.2.0 is a full upgrade that brings the app to
+the Android feature level and keeps the Windows Phone 8.1 look.
 
 ## Files
 
 | File | Use |
 | --- | --- |
-| `dist/Vynk-0.1.0-windows.appxbundle` | Signed app bundle for **ARM, x86 and x64**. Install this one on the phone. |
+| `dist/Vynk-0.2.0-windows.appxbundle` | Signed 0.2.0 app bundle for **ARM, x86 and x64**. Install this one on the phone. |
 | `dist/Vynk.Windows.cer` | The signing certificate. The phone must trust it before it installs the app. |
-| `dist/windows-dependencies/ARM/` (also `x86/`, `x64/`) | Framework packages the bundle depends on: .NET Native Framework 1.7, .NET Native Runtime 1.7 and VCLibs 14.00. Install these first only if the phone reports a missing dependency. |
+| `dist/windows-dependencies/ARM/` (also `x86/`, `x64/`, `ARM64/`) | Framework packages the bundle depends on: .NET Native Framework 1.7, .NET Native Runtime 1.7 and VCLibs 14.00. Install these first only if the phone reports a missing dependency. |
 
-SHA-256 of `dist/Vynk-0.1.0-windows.appxbundle`: `f06970ac02c667b981890868586beb9cd76a0961614c55af30ae020617ac3ab9`
-(2,371,310 bytes). This is the sixth bundle, built on 2026-12-24 from commit `9deef2b` (CI run
-51581689573). It adds:
+SHA-256 of `dist/Vynk-0.2.0-windows.appxbundle`:
+`e21adb58b5829ac65fe5f529f9e4d490d96bf0c4899bc77f09f8f94b0d0d30bf` (2,743,658 bytes).
+It was built on 2026-12-31 from commit `6bd38144bf75b5412249b28d324dc32529806936` by GitHub Actions
+`VYNK Windows CI`, run 53049639927 (job success; artifact `vynk-windows-appx`). The bundle holds:
 
-- **Message actions.** Tap a text bubble (or the `...` button under any message) for: copy text,
-  reply, edit your own text, delete your own message for everyone, forward a text, photo or voice
-  note to another chat. A reply shows a quote at the top of the bubble and a reply bar above the
-  message box; edited messages show "edited" next to the time; deleted messages show "This message
-  was deleted".
-- **Offline outbox.** Every new text, photo and voice message is saved first in `outbox.json` (with
-  attachment bytes in the `outbox` folder) inside the app's local folder. A message that could not
-  be sent stays there across an app restart as a failed bubble, is sent on the next good sync, and
-  can be retried at once by tapping it.
-- **Group creation.** A group button on the chats and contacts tabs opens a form: type a group
-  name, tap one or more contacts and create the group. The new chat opens directly.
-- **Profile editing.** "edit profile" in settings: display name, bio and a new profile photo (JPEG
-  or PNG up to 2 MB, uploaded to the `avatars` bucket).
-- **Photo statuses.** The status composer can attach a JPEG or PNG (up to 15 MB) with an optional
-  caption; the text limit is now 700 characters like the Android app. Photo statuses show in the
-  status list and the full-screen viewer.
+- `Vynk.Windows_0.2.0.0_ARM.appx`, `..._x86.appx`, `..._x64.appx` - app packages with manifest
+  version `0.2.0.0`, `MinVersion 10.0.10240.0`, .NET Native 1.7 dependency `1.7.27413.0`
+- `Vynk.Windows_0.2.0.0_scale-100.appx` and `..._scale-400.appx` - tile and splash assets
+- `AppxMetadata/AppxBundleManifest.xml`, `AppxBlockMap.xml`, `[Content_Types].xml` and the
+  signature `AppxSignature.p7x` (signed with `CN=VYNK`, the same test key as 0.1.0)
 
-Earlier bundles: `a32975264ff8fb7e5fe67b0aa49b87368efc7b65e4a5f797d44dbcf5a0edcbc5` (2,164,819 bytes,
-the fifth bundle: sent messages stay on the right, even bubble spacing, photo shape, in-place list
-updates, presence refresh; not yet reported back from the phone),
-`f07e2dbf88dfc03591e38aa5b73254ad5cef78f5e7d32f3135d9445c272e8cf3` (2,084,514 bytes,
-the fourth bundle: tried on the phone; fixed list rows, avatars, photos, the back arrow, the sync
-glyph and the pivot header, but a sent message still sat on the incoming side until a restart),
-`6a110c8f29e41bc487966e4742c168d92013ad939caadaa0ab5934b5a9ddb3db` (2,075,662 bytes, the
-first bundle that worked on the phone), `d3542a7bbf48128043a61536467a72679079ee857998f8319bc9f58879dea4fe` (2,066,231 bytes),
-`fd5ce6e3a6d395eabd9075327eec357473a570b5fb173ba3368d426d37216b90` (2,041,065 bytes).
+The ARM `Vynk.Windows.dll` inside the bundle is 1,812,992 bytes. It contains the new 0.2.0 code:
+`LocalStore`, `Notifications`, `GroupInfoPage`, `PrivacyPage`, `BlockedPage`, `ForgotPasswordPage`,
+`UpdatePrivacyAsync`, `CreateVideoStatusAsync`, `SetConversationFlagsAsync`, the setting key
+`notif_toasts`, the file prefix `history_` and the text "archived chats".
 
 CI (`.github/workflows/windows.yml`) builds the bundle on `windows-2022` and uploads it as the
 artifact `vynk-windows-appx`. The same files are attached to the
-[v0.1.0 release page](https://github.com/mrmaqex/VYNK/releases/tag/v0.1.0) next to the APKs by
-`.github/workflows/release-assets.yml` (`Vynk-0.1.0-windows.appxbundle`, `Vynk.Windows.cer` and
-`Vynk-0.1.0-windows-dependencies.zip`).
+[v0.2.0 release page](https://github.com/mrmaqex/VYNK/releases/tag/v0.2.0) next to the APKs as
+`Vynk-0.2.0-windows.appxbundle`, `Vynk.Windows.cer` and `Vynk-0.2.0-windows-dependencies.zip`.
 
 ## Device and build support
 
 | Device | Architecture used | Notes |
 | --- | --- | --- |
-| Lumia 930 (Windows 10 Mobile, build 15254) | ARM | The phone used to test bundles 3 and 4; the ARM package is inside the bundle |
+| Lumia 930 (Windows 10 Mobile, build 15254) | ARM | The phone used for the 0.1.0 tests; the ARM package is inside the bundle |
 | Other Windows 10 Mobile phones, build 10.0.10240 or newer | ARM | `MinVersion` is 10.0.10240.0 (the first Windows 10 Mobile release) |
 | Windows 10 PC, tablet or emulator | x86 or x64 | same bundle |
 
 - **Not for Windows Phone 8.1.** It cannot install a UWP app that needs Windows 10 Mobile
   10.0.10240 or newer. Only the look of the app copies Windows Phone 8.1.
 - One bundle contains all three architectures: **ARM, x86 and x64**. `MaxVersionTested` is 10.0.19041.0.
-- All three are compiled with the .NET Native toolchain (1.7.6, the version that still supports
+- All three are compiled with the .NET Native toolchain (version 1.7, the line that still supports
   `MinVersion 10.0.10240.0`), so the app does not need the .NET runtime on the phone.
-- There is no separate ARM64 package. Windows 10 Mobile is 32-bit ARM, so the Lumia 930 runs the ARM
-  package. Windows on ARM devices would also use the ARM package.
+- There is no separate ARM64 app package. Windows 10 Mobile is 32-bit ARM, so the Lumia 930 runs the
+  ARM package.
 - The manifest is in [`windows/Vynk.Windows/Package.appxmanifest`](../windows/Vynk.Windows/Package.appxmanifest):
-  Identity `Vynk.Windows`, Publisher `CN=VYNK`, Version `0.1.0.0`, capabilities `internetClient` and `microphone`.
+  Identity `Vynk.Windows`, Publisher `CN=VYNK`, Version `0.2.0.0`, capabilities `internetClient` and `microphone`.
 
 ## The Windows Phone 8.1 look
 
@@ -80,42 +65,83 @@ artifact `vynk-windows-appx`. The same files are attached to the
 - **Tiles and splash screen**: transparent PNG assets (white speech bubble with the V mark) in
   scale 100/200/400 for small, medium, wide and large tiles.
 
-## What works in this version
+## What is new in 0.2.0
 
+**Local history cache**
+- Chats, the newest 200 messages of each chat, profiles, contacts, blocks and the sync cursor are
+  saved to `history_<user>.json` in the app's local folder (`Services/LocalStore.cs`).
+- On the next start the chats and messages show at once from that file, also without a network
+  connection, and the normal sync then brings in new messages.
+- Signing out removes the cache file of that user.
+
+**Toast notifications (foreground only)**
+- While VYNK is open, a new incoming message in another chat shows a Windows toast, unless the
+  chat is muted or open on screen (`Services/Notifications.cs`).
+- Settings → notifications has switches for toasts, sound and message preview text
+  (`notif_toasts`, `notif_sound`, `notif_preview`).
+- There is **no push notification and no background task**: sync polls the server every 4 seconds
+  while the app is in the foreground and stops when the app is suspended.
+
+**Chat list and archive**
+- The chats list has a search box, an **archived** button with the archived chat count, and a
+  `...` action menu on each row: pin/unpin, mute/unmute, archive/unarchive, mark read/unread.
+- New **archived chats** page with the list of archived chats and an unarchive action.
+
+**Chat**
+- **Drafts:** text typed in a chat is saved per chat and comes back when the chat opens again; the
+  draft is removed on send. Drafts are cleared on sign-out.
+- **In-chat search:** the search button in the chat header opens a search bar and lists the saved
+  messages of that chat that contain the text (newest first, up to 100); tapping a result jumps to
+  the message; closing search returns to the chat.
+- **Attachments:** the `+` attachment chooser offers photo, video, document and audio.
+- **Video messages:** choose a video (up to 50 MB), it uploads and shows as a video bubble with a
+  thumbnail and play button. Tapping it opens the in-app video overlay player with play/pause,
+  position, full-screen and a close button. Video messages can be forwarded and replied to.
+- **Documents and audio:** they upload and show as file bubbles with name and size; tapping a
+  document or audio file opens it in the phone's own app. They can be forwarded.
+- Group chats: tap the chat header to open **group info**.
+
+**Groups (new group info page)**
+- Member list with role labels (owner, admin, member), add members by searching users, remove
+  members, make or remove admins, edit the group name and description, set a new group photo, and
+  leave the group. The actions follow the same roles as the Android app (owner and admins can
+  manage; members can leave).
+
+**Statuses**
+- **Video statuses:** record or pick a video with an optional caption (up to 700 characters); video
+  statuses show with a play button and play in the viewer.
+- **Audience privacy:** before posting, choose who sees the status: all contacts, only selected
+  contacts, or all contacts except selected ones.
+- **Viewers:** the "N views" label on your own status opens the list of people who viewed it.
+- **Replies:** a Reply button on another person's status opens the direct chat with
+  "Replied to your status" in the message box.
+- **Viewer:** auto-advance with a progress bar (text 7 seconds, photo 6 seconds, video when it
+  ends), tap right half for next and left half for previous, pause while the app is in the
+  background, delete your own status.
+
+**Settings, account and profiles**
+- **Privacy controls:** who can see last seen, online state, profile photo and read receipts
+  (everyone, contacts, nobody), saved on the server through the same RPC as Android.
+- **Blocked accounts:** a page listing blocked users with an unblock button.
+- **Change password** (current password + new password) and **forgot password** (email code, then
+  new password) pages.
+- **Clear cached media** button in settings.
+- **Report a user** and **favorite/unfavorite** a user on the profile page.
+- About shows version `0.2.0`; the server client name is `vynk-windows/0.2.0`.
+
+**Still the same good parts from 0.1.0**
 - Sign in, create an account (with username availability check), restore the session, sign out.
-- **chats**: conversation list with avatar, last message preview, time and unread badge; groups and
-  direct chats.
-- **Chat**: history loaded by `vynk_sync` (last 50 messages per conversation), "load older messages",
-  text messages with pending/failed states (tap a failed bubble to retry), photo messages (pick
-  JPEG/PNG/GIF/WebP up to 15 MB, view in the chat, tap for full-screen), voice notes (record WAV with
-  the microphone, play/pause with position), typing indicator (send and show), delivered/read ticks
-  from receipts, the other user's online / last seen state. Tap a text bubble or the `...` button
-  under a message to copy, reply, edit, delete or forward it. Unsent messages wait in the outbox on
-  disk and are sent again on the next good sync.
-- **contacts**: contact list from sync, tap for the profile; button for a new group.
-- **find people**: search users by name or username, open a chat or a profile.
-- **groups**: create a group with a name and chosen contacts (existing groups can be read and used;
-  group admin actions are not in this app).
-- **Profile**: message, add/remove contact, block/unblock, bio, online/last seen. My own profile
-  (name, bio, photo) is edited from settings.
-- **status**: add a text status with a background colour (up to 700 characters) or a photo with an
-  optional caption, list of contacts' statuses with unseen badges, full-screen viewer (tap right
-  half for next, left half for previous; text and photo statuses are displayed), delete your own
-  status, view receipts are sent.
-- **settings**: account, edit profile, sync state, "sync now", sign out, about.
-- Sync runs every 4 seconds while the app is in the foreground, then stops when the app is suspended.
-  Media is cached under the app's local folder.
+- Text, photo and voice messages, offline outbox (`outbox.json`), replies, edits, deletes,
+  forwarding, typing indicator, delivered/read ticks, online/last seen.
+- Contacts, find people, new group, profile editing (name, bio, photo), photo and text statuses.
+- Sync every 4 seconds in the foreground, media cached in the app folder.
 
 ## Not in this version
 
 - No voice or video calls (removed from VYNK in build 5 on all platforms).
-- No group admin actions (add/remove members, rename, group photo, delete group).
-- No in-app video playback and no document/file attachments (they appear as an unknown message type);
-  video statuses and video messages cannot be composed; video statuses are shown as a photo placeholder.
-- No local message database, no push notifications and no background sync. Message history and the
-  session live in memory (the session token is kept in `ApplicationData.LocalSettings`), while
-  unsent messages wait in the outbox on disk.
-- No notification settings.
+- No push notifications and no background sync (toasts only while the app is open; sync only while
+  the app is in the foreground).
+- No local SQLite database: the history cache is a JSON file of the newest 200 messages per chat.
 - No end-to-end encryption. Messages use HTTPS (TLS) and Supabase Row Level Security, like the
   Android app. VYNK does not claim E2EE.
 
@@ -135,50 +161,50 @@ accepts the app only after the phone trusts that certificate.
      Portal address in a browser and sign in with the PIN shown on the phone. Go to **Apps** (Apps
      manager) → **Deploy apps** → **Install Certificate** (Select certificate file `.cer` → choose
      `Vynk.Windows.cer` → **Install**).
-   - **From the phone:** copy `Vynk.Windows.cer` and `Vynk-0.1.0-windows.appxbundle` to the phone
+   - **From the phone:** copy `Vynk.Windows.cer` and `Vynk-0.2.0-windows.appxbundle` to the phone
      (USB, OneDrive, email or the Device Portal **File explorer** page), then tap the `.cer` file in
      File Explorer and install it into the Trusted People store if the phone offers it. If the phone
      has no certificate installer, use Device Portal or WinAppDeployCmd from a PC.
 
 3. **Install the app bundle.**
-   - **Device Portal:** Apps → Deploy apps → choose `Vynk-0.1.0-windows.appxbundle` → **Install**.
+   - **Device Portal:** Apps → Deploy apps → choose `Vynk-0.2.0-windows.appxbundle` → **Install**.
      If the phone reports a missing framework package, install the three `.appx` files from
      `dist/windows-dependencies/ARM/` first (same page, one at a time), then install the bundle again.
      These are Microsoft-signed .NET Native and VCLibs frameworks; the Lumia 930 often already has them.
    - **WinAppDeployCmd** (from the Windows 10 SDK on a PC):
-     `WinAppDeployCmd.exe install -file Vynk-0.1.0-windows.appxbundle -ip <phone-ip>`
+     `WinAppDeployCmd.exe install -file Vynk-0.2.0-windows.appxbundle -ip <phone-ip>`
      (add `-pin <pin>` the first time). This tool does not install the certificate, so do step 2 first.
    - **On the phone:** tap the `.appxbundle` in File Explorer.
 
 4. Open **VYNK** in the app list and sign in with an existing VYNK account (for example one of the
    demo accounts in the [README](../README.md#demo-accounts-test-data-in-the-live-project)).
+   Version 0.2.0 has the same package name and signing key as 0.1.0, so it updates the older app
+   in place and keeps its local settings.
 
 After installation you can turn Device Portal off again. Keep the phone's date and time correct:
 the app connects with HTTPS and the certificate checks fail with a wrong clock.
 
 ## Troubleshooting: app closes right after the splash screen
 
-The app now starts on the Lumia 930 (third bundle). The startup problem and its fix:
+The app starts on the Lumia 930 since the 0.1.0 third bundle. The startup problem and its fix:
 
 1. **First report: the app closed right after opening.** Cause: the first bundle used
    `Control.CornerRadius` on buttons (in `App.xaml` and in `StatusComposerPage`). That property
-   exists only on Windows 10 build 17763 (1809) and newer (Microsoft documentation: "Windows 10,
-   version 1809, introduced in 10.0.17763.0"). The Lumia 930 runs Windows 10 Mobile build 15254
-   (1709). The round buttons now get their shape from a `Border` with `CornerRadius` inside a
-   `ControlTemplate` (`Border.CornerRadius` exists on every build), through `CircleButtonStyle` and
-   `SwatchButtonStyle` in `App.xaml`.
+   exists only on Windows 10 build 17763 (1809) and newer. The Lumia 930 runs Windows 10 Mobile
+   build 15254 (1709). The round buttons now get their shape from a `Border` with `CornerRadius`
+   inside a `ControlTemplate` (`Border.CornerRadius` exists on every build), through
+   `CircleButtonStyle` and `SwatchButtonStyle` in `App.xaml`.
 2. **Second report: the splash logo showed for a few seconds, then the app closed again, with no
-   error dialog.** The cause of this one is **not fully confirmed**. The third bundle does three
-   things to find and fix it, and it **works on the phone** (the user reported that it starts,
-   signs in and sends messages; photos of the chat and the shell were sent):
+   error dialog.** The cause of this one is **not fully confirmed**. The third 0.1.0 bundle fixed
+   it on the phone:
    - Pages are plain `Page` classes again; the custom `VynkPage` base class was removed as XAML root
      (the hardware back button is handled once in `App` by `Common/BackButton.cs`).
-   - `Theme.Apply` now changes the `Color` of the existing brush resources from `App.xaml` instead
-     of replacing dictionary entries at startup.
+   - `Theme.Apply` changes the `Color` of the existing brush resources from `App.xaml` instead of
+     replacing dictionary entries at startup.
    - `Common/Boot.cs` writes each startup step to `LocalState\startup.log` and to
      `ApplicationData.LocalSettings["boot_log"]`. Errors from `OnLaunched`, `Frame.NavigationFailed`
      and `UnhandledException` are shown on screen in a plain code-built error screen (no XAML, no
-     styles) and written to `LocalState\crash.log`. The app no longer closes without a message.
+     styles) and written to `LocalState\crash.log`.
 
 If the app still closes, or shows an error screen such as **"VYNK could not start"**, **"VYNK could
 not open a page"** or **"VYNK stopped with an error"**:
@@ -215,21 +241,23 @@ msbuild windows\Vynk.Windows\Vynk.Windows.csproj /p:Configuration=Release /p:Pla
 ```
 
 The same commands are in [`.github/workflows/windows.yml`](../.github/workflows/windows.yml); every
-push builds the bundle and uploads the `.appxbundle`, `.appx` and `.cer` files.
+push builds the bundle and uploads the `.appxbundle`, `.appx` and `.cer` files. The workflow also
+writes the build log and any error lines to the artifact as `windows-out/errors.txt`.
 
 Notes about the build:
 
-- `MinVersion 10.0.10240.0` makes MSBuild pick the .NET Native toolchain 1.7.6 from the UWP NuGet
+- `MinVersion 10.0.10240.0` makes MSBuild pick the .NET Native toolchain 1.7 from the UWP NuGet
   packages (newer .NET Native versions require a higher minimum version). This is expected.
 - The code avoids APIs newer than 10.0.10240 (for example it uses `MediaElement` for voice playback
   instead of `MediaPlayer`, which needs 14393, and `Windows.Web.Http` for HTTPS).
 - Do **not** use `Control.CornerRadius` (on `Button`, `TextBox` and so on): it needs build 17763 and
   crashes the app on the Lumia 930 (15254). For round buttons, put a `Border` with `CornerRadius` in
   a `ControlTemplate`, as `CircleButtonStyle` and `SwatchButtonStyle` do.
+- Use `global::Windows.UI` and `global::Windows.System` when a file in namespace `Vynk.Windows.*`
+  uses those namespaces (`Windows` alone resolves to the `Vynk.Windows` namespace there).
 - Keep `<Page>` as the XAML root of pages, with code-behind classes that derive from `Page`. The
-  app first used a custom `VynkPage : Page` base class as XAML root; it was removed while looking
-  for the second startup crash. The back button is handled in `Common/BackButton.cs`; pages that
-  need special back behaviour implement `IBackHandler`.
+  back button is handled in `Common/BackButton.cs`; pages that need special back behaviour implement
+  `IBackHandler`.
 - `Properties/Default.rd.xml` keeps metadata for the app assembly so classic `{Binding}` works in
   the .NET Native build.
 - The project is a classic UWP `.csproj` with explicit file lists: if you add a page, view, control
@@ -237,109 +265,34 @@ Notes about the build:
 
 ## What was verified, and what was not
 
-Verified in this session:
+Verified in this session for 0.2.0:
 
-- **Build (GitHub Actions, `windows-2022`, run 51581689573, commit `9deef2b`):** the C# and XAML
-  compiled with the new pages and classes, the .NET Native compiler **1.7.6** produced `ilc` output
-  for **ARM, x64 and x86**, and MSBuild created `Vynk.Windows_0.1.0.0_x86_x64_ARM.appxbundle`
-  (2,371,310 bytes, SHA-256 `f06970ac…3ab9`), signed with the `CN=VYNK` certificate. The artifact
-  `vynk-windows-appx` was downloaded: the bundle holds the ARM, x64 and x86 packages plus the
-  scale-100/400 resource packages; the ARM `Vynk.Windows.dll` is 1,560,064 bytes and contains the
-  names `Outbox`, `OutboxEntry`, `FlushAsync`, `LoadOutboxAsync`, `EnqueueAndDeliverAsync`,
-  `SyncOutboxStatesAsync`, `CreateGroupAsync`, `UpdateMyProfileAsync`, `CreatePhotoStatusAsync`,
-  `EditMessageAsync`, `DeleteMessageAsync`, `ForwardPage`, `NewGroupPage`, `EditProfilePage`,
-  `ShowMessageMenu`, `Bubble_Tapped`, `More_Click`, `SetReply`, `ReplyPreview` and
-  `ReplyVisibility`, and the texts "Text copied to the clipboard.", "The message was not changed.",
-  "Add a caption (optional)", "delete for everyone", "edit message", "reply to ", "Replied to a
-  message", "Forwarded to " and " edited". `dist/Vynk-0.1.0-windows.appxbundle` is that bundle.
-- **Android CI (run 51581689646, same commit):** `assembleDebug` and `assembleRelease` passed. The
-  downloaded APKs report `versionCode 7`, `versionName 0.1.0` (release 317,352 bytes, SHA-256
-  `a7fbcf9f…a911`; debug 381,514 bytes, SHA-256 `1a876468…fa90`) and their `classes.dex` holds the
-  new strings and classes (`vynk_drafts`, "Replied to your status", "Opening…",
-  `Landroid/media/ExifInterface;`). `dist/Vynk-0.1.0.apk` and `dist/Vynk-0.1.0-debug.apk` are these
-  files.
-- **Seventh Android build (code, not run on a phone here):**
-  - **Status viewer fixes:** the top bar (Seen, Delete, Close) and the Reply button no longer move
-    to another status when tapped. Before, any tap anywhere advanced or went back, so tapping
-    Delete could delete the next status. A delete now removes the status that was asked for (by
-    identity, not by the old index) and ignores a second tap while it runs. Text statuses advance
-    after 7 seconds and photos after 6 seconds (pausing in the background); videos advance when
-    they finish and also move on a left/right tap. Returning from another app or the reply chat
-    redraws the current status. A photo load that finishes after moving on no longer hides the new
-    status's spinner or shows a wrong error.
-  - **Who viewed my status:** the "N views" label in the header of an own status opens the list of
-    people who viewed it (names from the profile cache, refreshed in the background).
-  - **Reply to a status:** a Reply button on other people's statuses opens the direct chat with
-    that person and puts "Replied to your status" in the message box.
-  - **Status list:** people with unseen updates come first and the newest update is on top; the
-    own-status subtitle also resets when the last own status was deleted elsewhere; a refresh asked
-    for while the list is loading runs after the load.
-  - **Status composer:** Back in the audience picker keeps the earlier privacy choice and list;
-    the hint changes between "What's on your mind?" and "Add a caption (optional)" with the mode;
-    tapping the preview opens the picker (or the keyboard in text mode); the counter turns red
-    over 700/300; a picked photo is decoded once, not on every caption keystroke.
-  - **Chat drafts:** unsent text is saved per conversation when the chat is paused and restored
-    when it opens; it comes back after editing a message is cancelled or saved, and is cleared on
-    send.
-  - **Photo rotation:** chat and status photos now apply the EXIF rotation tag before compression,
-    so camera photos are not saved and shown on their side.
-- **On the phone (user reports and photos):** the third bundle (commit `dada994`) starts on the
-  Lumia 930, signs in, opens a chat with a contact, sends text and voice messages, and receives
-  text, voice and photo messages. After the fourth bundle the user sent two photos of the chat
-  page: the back arrow points left, the photo message shows the photo, voice and text bubbles show
-  on both sides, and the header shows the contact. The same photos show the bugs that the fifth
-  bundle fixes: the sent message "Hi" is grey on the incoming side in one photo and cyan on the
-  right in the other (after a restart), and the first message is cut at the top of the list.
-- **Cause of the wrong-side bubble (code):** `MessageVM._isSelf` was only set when a message came
-  from the server (`FromServer`). A bubble created by `SendTextAsync`, `Photo_Click` or
-  `StopRecordingAndSendAsync` started with `_isSelf = false`, and `ApplyServer` did not change it,
-  so the sent message stayed on the left with no tick until the app was restarted and the message
-  was loaded again from the server with `m.SenderId == _myId`. Now `SetSelf` sets it at creation,
-  `ApplyServer(m, _myId)` sets it from the server row, and all bubble bindings are refreshed.
-- **Cause of the clipped top message (code):** `SenderVisibility` was visible for every incoming
-  message, even in a direct chat where the sender name is empty. The empty 12 px text line added
-  about 16 px above each incoming bubble. It is now collapsed when there is no name.
-- **Other fixes in the fifth bundle (code):** chats list uses an `ObservableCollection` with
-  in-place row updates (`ConversationRow : INotifyPropertyChanged`); contacts list skips identical
-  data; `MergeServerMessages` scrolls only when near the bottom and not while loading older
-  messages; `SyncService.RefreshProfilesAsync` re-fetches profiles older than 10 seconds;
-  `AckIfNeeded` also checks the unread count; `MarkFailed` notifies the time and photo placeholder;
-  `UploadMediaAsync` sends `x-upsert` and accepts 409; photo bubbles bind `ImageWidth` /
-  `ImageHeight` from the decoded photo; a local preview is set before the upload; the status list
-  refreshes from `ShellPage.OnNavigatedTo` and repeats a refresh requested while busy.
-- **Build (GitHub Actions, `windows-2022`, run 51574808604, commit `bc3cdd1`):** the C# and XAML
-  compiled, the .NET Native compiler **1.7.6** produced `ilc` output for **ARM, x64 and x86**, and
-  MSBuild created the bundle `Vynk.Windows_0.1.0.0_x86_x64_ARM.appxbundle` (2,164,819 bytes,
-  SHA-256 `a3297526…cbc5`), signed with the `CN=VYNK` certificate. The artifact `vynk-windows-appx`
-  was downloaded: the bundle holds the ARM, x64 and x86 packages plus the scale-100/400 resource
-  packages; the ARM `Vynk.Windows.dll` is 1,401,856 bytes and contains the names `SetSelf`,
-  `ApplyServer`, `RefreshProfilesAsync`, `ProfileFetchedAt`, `IsNearBottom`, `UpdateFrom`,
-  `NewLocalMessage`, `TouchTyping` and `ImageWidth`, and the texts "Sending photo...", "Photo not
-  sent", "tap stop to send" and "Unsupported message". `dist/Vynk-0.1.0-windows.appxbundle` is that
-  bundle.
-- **Android CI in the fifth bundle (run 51574808677, commit `bc3cdd1`):** success; the Android app was not changed in that bundle.
-- **Static checks:** all XAML, the project file and the manifest are well formed XML; the Windows
-  CI compiles the XAML and C# and fails on any error.
+- **Build (GitHub Actions, `windows-2022`, run 53049639927, commit `6bd3814`):** restore, C# and
+  XAML compile, .NET Native for **ARM, x86 and x64**, signing and bundling all succeeded. The
+  artifact `vynk-windows-appx` (15,719,955 bytes) was downloaded. The bundle
+  `Vynk.Windows_0.2.0.0_x86_x64_ARM.appxbundle` is 2,743,658 bytes with SHA-256
+  `e21adb58…0d30bf`; it holds the ARM, x86 and x64 packages plus the scale-100/400 resource
+  packages, each manifest has `Identity Name="Vynk.Windows"` and `Version="0.2.0.0"`, and
+  `MinVersion="10.0.10240.0"`. `dist/Vynk-0.2.0-windows.appxbundle` is that bundle.
+- **Bundle content check:** the ARM `Vynk.Windows.dll` (1,812,992 bytes) contains the 0.2.0 names
+  and texts listed under [Files](#files).
+- **Android CI (run 53049639949, same commit):** both the old-phone job and the VYNK Modern job
+  succeeded.
 
 Not verified:
 
-- **No Windows 10 Mobile device or emulator was available here.** The fifth and sixth bundles
-  were not run on the Lumia 930 here. That the sent-message side, bubble spacing, photo shape,
-  list updates and presence refresh (fifth bundle) and the message menu, reply bar, outbox across
-  an app restart, photo statuses, profile photo upload, group creation and new pages (sixth bundle)
-  behave correctly on the phone is therefore not yet seen; it follows from the code and the CI
-  build. The fifth bundle's phone result was not reported back yet.
-- **No Android phone or emulator was available here.** The seventh Android build (status viewer
-  tap zones, auto-advance, viewers list, reply draft, status list order, composer fixes, chat
-  drafts, EXIF rotation) was compiled by CI but not clicked through; it follows from the code and
-  the CI build.
-- The fourth bundle's photo list row, contact rows, status rows, sync glyph and pivot header were
-  not shown in the latest photos; only the chat page was seen.
-- The exact look on a phone (theme colours, accent, round buttons, tiles) was seen only in the
-  user's photos.
-- Supabase was not called from the Windows app in this session. The requests follow the same
-  endpoints and RPCs as the Android app (verified against the migrations and the Android code), but
-  the round trips themselves were not run here.
+- **No Windows 10 Mobile phone, Windows phone emulator or local Windows build machine was
+  available here.** The 0.2.0 bundle was compiled by CI and inspected as a file, but it was **not
+  installed or opened on the Lumia 930** in this session. The new screens and behaviours (history
+  cache, toasts, chat actions, archived page, search, drafts, video player, attachments, group info,
+  video statuses, audience picker, viewers, replies, privacy, blocked list, password pages, report,
+  favorites) follow from the code and the CI build only. If a page shows an error screen on the
+  phone, send the text of the screen (see [Troubleshooting](#troubleshooting-app-closes-right-after-the-splash-screen)).
+- **Supabase was not called from the Windows app in this session.** The new requests use the same
+  RPC names and columns as the Android app and the migrations (`vynk_*` functions), but the round
+  trips were not run here.
+- The look on the phone (theme colours, accent, round buttons, tiles) was seen only in the user's
+  0.1.0 photos and was not re-checked for 0.2.0.
 
 If something does not work on the Lumia 930, the first things to check are: phone date and time,
 Developer mode on, the certificate installed under Trusted People, and the Device Portal install
