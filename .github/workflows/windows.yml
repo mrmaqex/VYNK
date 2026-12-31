@@ -33,6 +33,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $out = Join-Path $env:GITHUB_WORKSPACE 'windows-out'
           New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $log = Join-Path $out 'build.log'
           msbuild windows\Vynk.Windows\Vynk.Windows.csproj `
             /p:Configuration=Release `
             /p:Platform=x86 `
@@ -44,8 +45,14 @@ jobs:
             /p:AppxPackageSigningEnabled=true `
             /p:PackageCertificateKeyFile="Vynk.Windows_TemporaryKey.pfx" `
             /p:PackageCertificatePassword="VynkWin2026" `
-            /m /nologo /v:normal
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            /m /nologo /v:minimal 2>&1 | Tee-Object -FilePath $log | Out-Host
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            Select-String -Path $log -Pattern 'error [A-Z]+[0-9]+|: error |fatal error' -ErrorAction SilentlyContinue |
+              ForEach-Object { $_.Line } | Select-Object -Unique -First 120 |
+              Set-Content -Path (Join-Path $out 'errors.txt') -Encoding UTF8
+            exit $code
+          }
 
       - name: List build output
         shell: pwsh
@@ -62,6 +69,7 @@ jobs:
             windows-out/**/*.appxbundle
             windows-out/**/*.appx
             windows-out/**/*.cer
+            windows-out/errors.txt
             windows/Vynk.Windows/Vynk.Windows.cer
           retention-days: 30
           if-no-files-found: warn
