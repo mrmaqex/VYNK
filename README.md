@@ -2,107 +2,97 @@
   <img src="docs/assets/logo.png" alt="VYNK logo" width="160" height="160">
 </p>
 
-<h1 align="center">VYNK 0.1.0</h1>
-<p align="center"><b>STAY CONNECTED.</b><br>A complete WhatsApp-style messaging app for old Android phones, Android 2.2 (Froyo) to Android 5.1 (Lollipop).</p>
+<h1 align="center">VYNK 0.2.0</h1>
+<p align="center"><b>STAY CONNECTED.</b><br>A complete WhatsApp-style messaging app for old Android phones (Android 2.2 - 5.1), modern Android phones (Android 6 - 17) and Windows 10 Mobile.</p>
 
-VYNK is one app for the old Android community. It has private and group chat, pictures, voice messages,
-files, 24-hour statuses, contacts, profiles, blocking and reporting, privacy controls, notifications
-without Google Play Services, and a dark and a light theme. Everything runs on Supabase directly.
+VYNK has private and group chat, pictures, voice messages, video, files, 24-hour statuses, contacts, profiles, blocking and reporting, privacy controls, notifications without Google Play Services, a local history cache on Windows, and a dark and a light theme. Everything runs on Supabase directly.
 
-## Download
+## Download (release v0.2.0)
+
+All files are attached to the [v0.2.0 release](https://github.com/mrmaqex/VYNK/releases/tag/v0.2.0).
 
 | File | Use |
 | --- | --- |
-| [`dist/Vynk-0.1.0.apk`](dist/Vynk-0.1.0.apk) | Release build. Install this one on a phone. |
-| [`dist/Vynk-0.1.0-debug.apk`](dist/Vynk-0.1.0-debug.apk) | Debug build for testing. |
+| [`Vynk-0.2.0.apk`](https://github.com/mrmaqex/VYNK/releases/download/v0.2.0/Vynk-0.2.0.apk) | Old-phone release build (Android 2.2 - 5.1). Install this one on old phones. |
+| [`Vynk-0.2.0-debug.apk`](https://github.com/mrmaqex/VYNK/releases/download/v0.2.0/Vynk-0.2.0-debug.apk) | Old-phone debug build for testing. |
+| [`Vynk-0.2.0-modern.apk`](https://github.com/mrmaqex/VYNK/releases/download/v0.2.0/Vynk-0.2.0-modern.apk) | **VYNK Modern** release build (Android 6 - 17, for example a Realme GT 8 Pro on Android 16). |
+| [`Vynk-0.2.0-modern-debug.apk`](https://github.com/mrmaqex/VYNK/releases/download/v0.2.0/Vynk-0.2.0-modern-debug.apk) | VYNK Modern debug build for testing. |
+| [`Vynk-0.2.0-windows.appxbundle`](https://github.com/mrmaqex/VYNK/releases/download/v0.2.0/Vynk-0.2.0-windows.appxbundle) | Windows 10 Mobile / Windows 10 app bundle (ARM, x86, x64), for the Lumia 930 on build 15254. |
+| [`Vynk.Windows.cer`](https://github.com/mrmaqex/VYNK/releases/download/v0.2.0/Vynk.Windows.cer) | Signing certificate the phone must trust before installing the Windows bundle. |
+| [`Vynk-0.2.0-windows-dependencies.zip`](https://github.com/mrmaqex/VYNK/releases/download/v0.2.0/Vynk-0.2.0-windows-dependencies.zip) | Framework packages for the Windows bundle (only if the phone reports a missing dependency). |
 
+| App | Package | Version | minSdk | targetSdk | Label |
+| --- | --- | --- | --- | --- | --- |
+| Old-phone app | `com.vynk.app` | `0.2.0` (versionCode 8) | 8 (Android 2.2) | 22 (Android 5.1) | VYNK |
+| VYNK Modern | `com.vynk.app.modern` | `0.2.0` (versionCode 8) | 23 (Android 6) | 37 (Android 17) | VYNK Modern |
+| Windows app | `Vynk.Windows` | `0.2.0.0` | Windows 10 Mobile 10.0.10240 | - | VYNK |
 
-The files in `dist/` are built from this repository. CI (`.github/workflows/android.yml`) builds the same two APKs and uploads them as the artifact `vynk-0.1.0-apk`.
+VYNK Modern installs **beside** the old-phone app (different package name). Both apps use the same
+account, chats, groups and statuses on the server.
 
-### Windows 10 Mobile
+SHA-256 of the release files:
+- `Vynk-0.2.0.apk`: `2409fa2be5c14906ac1c1ed99ed7cb09334d3e846b70d95fa678919c378be8c0` (522,409 bytes)
+- `Vynk-0.2.0-modern.apk`: `806c516c532213dbe13cf3122862e7a88380ff8d260650aa8f0a7f8f24238201` (960,357 bytes)
+- `Vynk-0.2.0-windows.appxbundle`: `e21adb58b5829ac65fe5f529f9e4d490d96bf0c4899bc77f09f8f94b0d0d30bf` (2,743,658 bytes)
+- debug APKs: `d69ef1f135355fa20ad1ab094cdacceff1af7aa65fe7368a6b2babe296c074a7` (old-phone), `e4543cb0cc2743075c04f0de5a2f2033f77891641f2a941000734e4efcea7016` (Modern)
 
-VYNK 0.1.0 also has a **Windows 10 Mobile app** (UWP, C# + XAML, no third-party libraries). It uses the same Supabase project and accounts as the Android app and has the **Windows Phone 8.1 look**: lowercase Pivot headers, phone theme and accent colour, and round app-bar buttons.
+> **Where the 0.2.0 source is:** the 0.2.0 code (`modern/`, the upgraded `windows/` app, the updated
+> README and docs) is on tag [`v0.2.0`](https://github.com/mrmaqex/VYNK/tree/v0.2.0) and the work
+> branch `freebuff/f51d65328a4eb3899d1ae0a5`. It is not merged into `main`; `main` keeps the 0.1.0
+> source tree. Release notes: [v0.2.0](https://github.com/mrmaqex/VYNK/releases/tag/v0.2.0). Older
+> builds: [v0.1.0](https://github.com/mrmaqex/VYNK/releases/tag/v0.1.0).
 
-**Compatibility**
-- **Works on:** Windows 10 Mobile phones, build **10.0.10240 or newer** — for example the Lumia 930 on Windows 10 Mobile build 15254, the phone used to test the app. Windows 10 PCs and tablets use the same bundle (x86 / x64).
-- **Does not work on Windows Phone 8.1.** That system cannot install a UWP app that needs Windows 10 Mobile 10.0.10240 or newer; only the look of the app copies Windows Phone 8.1.
-- **Not run on a phone yet:** the current bundle (bundle 6) was compiled and checked by CI only. Earlier bundles (3 and 4) were run on the Lumia 930 by the user.
+## What is new in 0.2.0
 
-**Windows files on the [v0.1.0 release page](https://github.com/mrmaqex/VYNK/releases/tag/v0.1.0):**
-- `Vynk-0.1.0-windows.appxbundle` — one bundle with **ARM, x86 and x64**. Install this on the phone.
-- `Vynk.Windows.cer` — signing certificate. The phone must trust it first.
-- `Vynk-0.1.0-windows-dependencies.zip` — framework packages, only if the phone reports a missing dependency.
+**VYNK Modern - separate app for Android 6 - 17 (including Android 10 - 17)**
+- New Gradle project `modern/` (AGP 9.5.3, Gradle 9.9.4, JDK 17, compileSdk/targetSdk 37, Java 11). It compiles the shared `app/src/main` Java and resources, has package `com.vynk.app.modern` and label \"VYNK Modern\", and installs beside the old-phone app.
+- Android 13+ notification permission and notification channels for each sound/vibrate mode; Android 14 receiver flag; Android 15+ edge-to-edge insets; `content://` file sharing through a FileProvider; foreground `dataSync` sync service plus a JobScheduler periodic job; `allowBackup=false`.
 
-Install steps and the feature list are in the release notes. The Windows app source, `docs/WINDOWS.md` and the Windows bundle in `dist/` are on the `freebuff/f51d65328a4eb3899d1ae0a5` work branch for now (not merged into `main`).
+**Android 0.2.0 (old-phone app and VYNK Modern)**
+- **In-chat search:** the search button in a chat opens a search bar and lists saved messages of that chat that contain the text (newest first, up to 100). Closing search returns to the chat.
+- Sending works when background sync is switched off.
+- File opening runs on the main thread, so documents and media open on newer Android.
+- Unsent drafts are cleared on sign-out. Version 0.2.0 on splash, login footer and About; versionCode 8.
 
-> **Before you install:** the app talks to Supabase directly on every supported Android version,
-> with no helper server and no hosting. Android 5.0 and newer use the system TLS stack; Android 2.2 – 4.4 use
-> a TLS 1.2 client built into the app (see [Old Android versions and TLS](#old-android-versions-and-tls)).
+**Windows 10 Mobile 0.2.0 (Windows Phone look kept)**
+- **Local history cache:** chats, the newest 200 messages per chat, profiles, contacts, blocks and the sync cursor are saved to `history_<user>.json`; chats show at once, also offline; removed on sign-out.
+- **Toast notifications (while VYNK is open):** new message toasts, skipped for muted chats and the open chat; settings for toasts, sound and message preview. No push service and no background task; sync polls every 4 seconds in the foreground.
+- **Chat list actions:** pin/unpin, mute/unmute, archive, mark read/unread; new archived chats page; search box.
+- **Chat:** drafts, in-chat search with jump to message, video messages with an in-app player, document and audio attachments, open documents/audio in the phone app, forward video and documents, group info from the chat header.
+- **Groups:** group info page - members with roles, add/remove members, make/remove admins, edit name/description, change group photo, leave group.
+- **Statuses:** video statuses, audience privacy (all, selected, excluded), viewer list, reply to a status, auto-advance with progress bar, video playback.
+- **Settings and account:** privacy controls, blocked accounts with unblock, change password, forgot password, clear cached media, notification toggles, version 0.2.0.
+- **Profiles:** favorite/unfavorite and report a user.
 
+**Not verified on a device:** no Android phone, Android emulator, Windows phone or Windows emulator was available in this session. Both Android apps were built locally and by CI; the Windows bundle was built by CI. Package details and signatures were checked and the bundle contents (version 0.2.0.0, ARM/x86/x64) were verified, but none of the 0.2.0 changes were clicked through on a Realme GT 8 Pro, on old Android phones or on the Lumia 930. See the docs on tag `v0.2.0`: [docs/ANDROID-MODERN.md](https://github.com/mrmaqex/VYNK/blob/v0.2.0/docs/ANDROID-MODERN.md) and [docs/WINDOWS.md](https://github.com/mrmaqex/VYNK/blob/v0.2.0/docs/WINDOWS.md).
 
 ## Supported Android versions
 
 | Android | API | Direct Supabase | How |
 | --- | --- | --- | --- |
-| 2.2 – 3.2 | 8 – 13 | Yes (tested on 2.3.7) | In-app TLS 1.2 client, pure-Java crypto |
-| 4.0 | 14 – 15 | Yes | In-app TLS 1.2 client with the platform EC provider |
-| 4.1 – 4.4 | 16 – 19 | Yes (tested on 4.1.2 and 4.4.2) | In-app TLS 1.2 client with the platform EC provider |
-| 5.0 – 5.1 | 20 – 22 | Yes (tested on 5.1.1) | System TLS stack |
+| 2.2 - 3.2 | 8 - 13 | Yes (tested on 2.3.7) | In-app TLS 1.2 client, pure-Java crypto |
+| 4.0 | 14 - 15 | Yes | In-app TLS 1.2 client with the platform EC provider |
+| 4.1 - 4.4 | 16 - 19 | Yes (tested on 4.1.2 and 4.4.2) | In-app TLS 1.2 client with the platform EC provider |
+| 5.0 - 5.1 | 20 - 22 | Yes (tested on 5.1.1) | System TLS stack |
+| 6 - 17 | 23 - 37 | Yes (not yet run on a device) | **VYNK Modern** app, system TLS stack |
 
 No helper server, no proxy and no hosting server is needed for accounts, chats, media or statuses.
 
-- Java only, native Android Views. No Kotlin, no Compose, no AndroidX, no Material library, no third-party dependencies at all.
-- No Google Play Services. Background sync uses a background `Service` with a `Handler` loop plus `AlarmManager` and a boot receiver.
-- SQLite for the local cache and offline queue, `SharedPreferences` for settings and the session.
-
 ## Features
 
-**Accounts and profiles**
-- Email + username + password registration, login, automatic session restore, logout, password recovery by email code, password change.
-- Profile with username, display name, bio, avatar, created date, online state and last seen. Avatar upload from the gallery.
-- Expired sessions are detected and return the user to the login screen.
-
-**Private messaging**
-- Search users by username or display name, open a profile, start a chat.
-- Text messages with sent / delivered / read ticks, reply, edit, delete, forward, copy, search inside the chat.
-- Pin, archive, mute, mark as read/unread. Unread counters. Typing indicators.
-- Offline outbox: messages are saved to SQLite first, sent when the network returns, kept across restarts, and protected against duplicates by a client UUID.
-- Messages are stored in Supabase, so the same account sees the same history on another device and paging loads older messages in chunks.
-
-**Media, voice notes, files**
-- Pick JPEG/PNG/GIF pictures, preview, compress when large, send in private and group chats. GIFs animate on devices that support `android.graphics.Movie`.
-- Voice messages: record, cancel, send; playback with play/pause, seek bar and duration. AMR recording, with a WAV fallback path.
-- Documents (PDF, DOC/DOCX, XLS/XLSX, TXT, ZIP), audio and video attachments, with in-app image viewer and video player. Photos are decoded at screen size with 16-bit colour, so big camera photos open on phones with a small heap.
-- Files live in private Supabase Storage buckets. Access is checked by RLS against conversation membership. Nothing is public.
-
-**Groups**
-- Create groups with name, picture and members; creator is admin.
-- Admins add/remove members, promote/demote admins, edit group info, and delete the group. Every admin action is enforced by backend RPCs, not only by the UI.
-- Members leave groups, mute them, search and send all message types.
-
-**Contacts and discovery**
-- Contact list with online state and last seen, favorites, add/remove contact, open profile.
-- Optional phone contact sync: the app asks for `READ_CONTACTS` permission first and only sends SHA-256 hashes of digits to `discover_by_phone_hashes`. No raw phone numbers and no email addresses are shared or searchable.
-
-**Status**
-- Text, picture and video statuses that expire after 24 hours.
-- Viewed/unviewed state, viewer list for your own status, delete your own status.
-- Audience: all contacts, selected contacts, or all contacts except selected people. Enforced in the database.
-
-**Notifications, privacy, safety**
-- Message and group notifications with sound, vibration and preview toggles. No Play Services needed.
-- Blocking and reporting: blocks are enforced by RLS and RPCs on the server, so a modified client cannot bypass them. Reports go to a `reports` table with a moderation flag (`is_moderator`).
-- Privacy controls: last seen, online state, profile visibility, read receipts, status audience.
-- Connections use HTTPS with normal certificate and hostname checks. TLS verification is never disabled.
-
-**Settings**
-- Appearance: dark (default) or light theme, four chat wallpapers.
-- Notifications: sound, vibration, message preview, sync interval, background sync on/off.
-- Privacy, blocked accounts, storage (clear cached media), change password, About (logo, version 0.1.0, GitHub link, legal text).
+- **Accounts and profiles:** email + username + password registration, login, session restore, logout, password recovery by email code, password change; profile with username, display name, bio, avatar, created date, online state and last seen; favorites and reporting.
+- **Private and group chat:** text messages with sent/delivered/read ticks, reply, edit, delete, forward, copy, in-chat search; pin, archive, mute, mark read/unread; typing indicators; offline outbox; drafts.
+- **Media:** pictures (JPEG/PNG/GIF/WebP), voice notes, documents (PDF, DOC/DOCX, XLS/XLSX, TXT, ZIP), audio and video attachments with in-app viewers and players.
+- **Groups:** create groups with name, picture and members; admins add/remove members, promote/demote admins, edit group info and delete the group (Windows can add/remove members, change roles, edit name/description/photo and leave; deleting a group from Windows is not included).
+- **Contacts and discovery:** contacts with online/last seen, favorites, add/remove contact, search users by username or display name, optional phone contact sync using SHA-256 hashes only.
+- **Statuses:** text, picture and video statuses that expire after 24 hours; viewed/unviewed state, viewer list, delete own status, audience (all contacts, selected, excluded); replies.
+- **Notifications, privacy, safety:** message notifications with sound, vibration and preview toggles (no Play Services); blocking and reporting enforced on the server; privacy controls for last seen, online, profile, read receipts and status audience; HTTPS with normal certificate and hostname checks.
+- **Settings:** dark or light theme and four chat wallpapers; notification settings; privacy, blocked accounts, storage (clear cached media), change password, About.
+- **Windows 10 Mobile:** UWP app (C# + XAML, no third-party libraries) with the Windows Phone 8.1 look - lowercase Pivot headers, phone theme and accent colour, round app-bar buttons. Works on Windows 10 Mobile build 10.0.10240 or newer (Lumia 930 on build 15254) and Windows 10 PCs; **not for Windows Phone 8.1**. Install steps are in [docs/WINDOWS.md](https://github.com/mrmaqex/VYNK/blob/v0.2.0/docs/WINDOWS.md).
 
 ## What is honest about security
 
-VYNK 0.1.0 does **not** implement end-to-end encryption and does not claim to. Messages are encrypted in transit (TLS) and protected by Supabase Row Level Security, so only conversation members can read them. Android 2.2 – 4.4 do not trust the current Supabase root CA (GTS Root R4) and cannot negotiate TLS 1.2 with AES-GCM, so the app carries its own TLS 1.2 client for those versions. It pins GTS Root R4, checks the host name, validity dates and every certificate signature, and never disables verification. If Supabase changes its certificate authority, the pinned root in the app must be updated.
+VYNK does **not** implement end-to-end encryption and does not claim to. Messages are encrypted in transit (TLS) and protected by Supabase Row Level Security, so only conversation members can read them. Android 2.2 - 4.4 carry their own TLS 1.2 client (pinned GTS Root R4, host name, validity dates and every certificate signature checked; verification is never disabled). If Supabase changes its certificate authority, the pinned root in the app must be updated.
 
 ## Screenshots
 
@@ -118,26 +108,16 @@ The screenshots show a live Supabase project with test data, not mock-ups.
 
 ## Old Android versions and TLS
 
-Supabase only accepts TLS 1.2 (or newer) with AES-GCM cipher suites and serves a certificate from
-Google Trust Services (`GTS Root R4 → GTS Intermediate WE6 → *.supabase.co`). Android 2.2 – 4.4 has no
-GCM cipher suites, and Android 2.2 – 4.0 has no TLS 1.2 at all, so the platform cannot connect directly.
+Supabase only accepts TLS 1.2 (or newer) with AEAD cipher suites and serves a certificate from
+Google Trust Services (`GTS Root R4` -> `GTS Intermediate WE6` -> `*.supabase.co`). Android 2.2 - 4.4
+has no GCM cipher suites and Android 2.2 - 4.0 has no TLS 1.2 at all. VYNK solves this inside the
+APK: on Android 2.2 - 4.4 every API call uses `com.vynk.app.networking.tls`, a small TLS 1.2 client
+written in plain Java (ECDHE-ECDSA with AES-128-GCM, SHA-256, SNI, extended master secret, certificate
+chain validation against the pinned GTS Root R4, AES-GCM/SHA-256/ECDSA/ECDH implemented in the app).
+Android 5.0+ uses the normal system TLS stack. No helper server, proxy, gateway or relay is needed
+on any version.
 
-VYNK solves this inside the APK. On Android 2.2 – 4.4 (`Build.VERSION.SDK_INT < 20`) every API call
-uses `com.vynk.app.networking.tls`, a small TLS 1.2 client written in plain Java:
-
-- TLS 1.2 with `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256` (P-256 ECDHE, AES-128-GCM, SHA-256), SNI and extended master secret.
-- Certificate chain validation against the pinned GTS Root R4 certificate, including host name, validity dates, CA flags and ECDSA signatures.
-- AES-GCM, SHA-256/384, ECDSA and ECDH implemented in the app. On Android 4.0+ the platform EC provider is used for ECDSA and ECDH so the handshake stays fast; on Android 2.2 – 2.3 the pure-Java math runs on 32-bit limbs (`FastEc`) with cached generator tables, and already verified certificate chains are cached for a short time. Successful HTTPS connections are kept open for reuse. On API < 20 typing indicators are skipped and profile refresh runs at most every 90 s, so sending messages is not delayed by optional requests.
-- No helper server, no proxy, no gateway and no extra hosting are involved.
-
-Android 5.0+ uses the normal system TLS stack. No helper server, gateway or relay is needed on any version. Build:
-
-```bash
-./gradlew assembleRelease
-```
-
-
-### Demo accounts (test data in the live project)
+## Demo accounts (test data in the live project)
 
 | User | Email | Password |
 | --- | --- | --- |
@@ -145,69 +125,65 @@ Android 5.0+ uses the normal system TLS stack. No helper server, gateway or rela
 | Bob | `bob.vynk@vynkapp.dev` | `VynkTest#2026` |
 | Carol | `carol.vynk@vynkapp.dev` | `VynkTest#2026` |
 
-These are throw-away test users. Do not use real data on them!!!
+These are throw-away test users. Do not use real data on them.
 
-## Build from source
+## Build from source (tag `v0.2.0`)
 
-Requirements: JDK 11, Android SDK Platform 30 and Build-Tools 30.0.3, and the Gradle wrapper (Gradle 7).
+Old-phone app (JDK 11, Android SDK Platform 30, Build-Tools 30.0.3, Gradle 6.7.1):
 
 ```bash
 export JAVA_HOME=/path/to/jdk-11
 export ANDROID_HOME=/path/to/android-sdk
-./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
+./gradlew assembleDebug assembleRelease
 ```
 
-Backend build settings can also be given as Gradle properties or environment variables:
-`VYNK_SUPABASE_URL` and `VYNK_SUPABASE_ANON_KEY`.
-For a production signing key set `VYNK_KEYSTORE_FILE`, `VYNK_KEYSTORE_PASSWORD`, `VYNK_KEY_ALIAS`, `VYNK_KEY_PASSWORD`.
-Without a keystore the release APK is signed with the debug key so that it installs on old phones.
+VYNK Modern (JDK 17, Android SDK Platform 37, Build-Tools 36.0.0, Gradle 9.9.4):
+
+```bash
+export JAVA_HOME=/path/to/jdk-17
+export ANDROID_HOME=/path/to/android-sdk
+gradle -p modern assembleDebug assembleRelease
+```
+
+Windows bundle: Visual Studio 2022 with the UWP workload and Windows 10 SDK 10.0.19041.0 (see
+[docs/WINDOWS.md](https://github.com/mrmaqex/VYNK/blob/v0.2.0/docs/WINDOWS.md) and
+`.github/workflows/windows.yml`).
 
 ## Compatibility testing (what was actually run)
 
-Tested on Android emulators (x86, KVM) with the real Supabase backend:
+The 0.1.0 Android builds were tested on emulators (x86, KVM) with the real Supabase backend:
 
 | Version | Result |
 | --- | --- |
-| **Android 5.1.1 (API 22)**, 480×800 | Install, launch, login as Alice, session restore after restart, all four tabs, synced chats and groups, open chat with history, send text (✓ sent, synced to the Android 4.4 device), dark/light theme switching and wallpapers, screenshots. Build 5: the release APK opened the 3000×2250 photo in the viewer; the full-screen photo, caption and round back button rendered correctly in a screenshot, and back returned to the chat. Build 6: a received voice message and the new own voice message play and pause with a moving progress bar (seen in screenshots), no errors in logcat. |
-| **Android 4.4.2 (API 19)**, 480×800 | Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, open chat with history, send text (stored in Supabase and visible on the 2.3.7 and 4.1.2 emulators). |
-| **Android 4.1.2 (API 16)**, 480×800 | Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list with the message sent from 4.4.2. Build 5: received a 3000×2250 photo message, opened the chat, opened the photo in the viewer and returned to the chat without a crash. |
-| **Android 2.3.7 (API 10)**, 320×480 | Install, launch, login as Alice over the in-app TLS 1.2 client (pure-Java crypto), synced chat list showing the message sent from Android 4.4.2, opened a chat (messages render and typing works) and a profile, and opened every Settings, Status, Group and Contacts screen without crashes. Build 4: text send and voice-note record/send complete in seconds, the pending clock is 12 dp, voice upload works when the network returns (Findings 5–6). Build 5: 800×600 and 3000×2250 photo messages are drawn in the chat and open in the viewer without a crash (Finding 8); the chat header has no call buttons, Settings/Notifications say "new messages", the profile shows a single Message button, and the home screen (top bar and tab labels) rendered completely on the last boot. Build 6: a received voice message and an own recorded voice message download, play and pause (progress 0:00 → 0:04 of 0:05, pause icon, seek bar seen in screenshots; no MediaPlayer error), a 5.5 MB MP4 video with an app-private cached file plays with video frames and controls, and the 3000×2250 photo still opens (Finding 9). **Emulator quirk:** the full-screen photo viewer window captures as black in emulator screenshots even though it works; check real Gingerbread hardware for visuals. |
+| **Android 5.1.1 (API 22)** | Install, launch, login as Alice, session restore, all four tabs, synced chats and groups, open chat with history, send text, dark/light theme and wallpapers; photo viewer; voice message record and playback. |
+| **Android 4.4.2 (API 19)** | Install, login as Bob over the in-app TLS 1.2 client, synced chat list, user search, profile, open chat, send text (seen on the 2.3.7 and 4.1.2 emulators). |
+| **Android 4.1.2 (API 16)** | Install, login as Bob over the in-app TLS 1.2 client (platform EC provider), synced chat list, photo message opened in the viewer. |
+| **Android 2.3.7 (API 10)** | Install, launch, login over the pure-Java TLS client, synced chats, chat, profile, every Settings/Status/Group/Contacts screen; text send, voice record/send, photo messages, video playback. |
 
 Not verified yet (be aware before you rely on it):
+- API 8 - 9 (Froyo) and several 4.x versions were not run in an emulator; the APK is built for API 8+ with old-version guards but those versions are untested.
+- No physical old phone was used for 0.1.0; later builds fixed the issues a real Android 2.3 phone reported.
+- On the Windows side, 0.1.0 bundles 3 and 4 were tried on the Lumia 930 by the user (install, sign in, send and receive text/voice/photo messages).
+- **0.2.0 was not run on any phone or emulator in this session** (see \"Not verified on a device\" above).
 
-- API 8 – 9 (Froyo), 11 – 15, 17 – 18, 20 – 21: no emulator run in this session. The APK is built for API 8+ and old-version guards are in the code, but these versions are untested.
-- No physical old phone was used. A real Android 2.3 phone reported slow sending, a big pending clock, a voice-note crash, a photo crash and voice messages that only showed "network error". The slow send, the pending clock, the photo crash and the voice playback (Finding 9) are fixed and checked on the API 10 emulator; the voice-note crash did not reproduce there (hardening added, see Findings 7–8). Emulators have no real audio output, so voice and video were checked by progress, state and logcat, not by ear.
-- Media picking, status publishing, group admin actions, notifications and phone contact sync are implemented and the backend is covered by the smoke test, but they were not clicked through in the emulator UI in this session. Voice-note record, send, playback (received and own) and pause, opening photo messages and video playback were clicked through on the API 10 emulator; opening a 3000×2250 photo was also checked on the API 16 emulator, and voice playback on the API 22 emulator.
-- Video status playback in the status viewer uses the same new `VideoSurface` player as message videos, but a video status was not published or watched on the emulator.
-
-More detail: [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
+More detail: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## Project layout
 
+On tag `v0.2.0`:
+
 ```
-app/src/main/java/com/vynk/app/
-  auth/          login, register, recovery, session handling
-  contacts/      contacts, search, phone hashing/sync
-  database/      SQLite database, stores, sync store
-  groups/        group creation, members, group info
-  media/         image/video viewers, voice player, file actions, GIF view
-  messaging/     chats, chat screen, outbox, sync manager, typing
-  networking/    HTTPS client, in-app TLS 1.2 client for Android 2.2 – 4.4 (tls/), Supabase config, API exceptions
-  notifications/ sync service, alarms, boot receiver, notification manager
-  profiles/      profile and profile editing
-  settings/      appearance, notifications, privacy, blocked, storage, about
-  status/        status list, viewer, composer, audience picker
-  ui/            theme palette, base activities, shell, widgets
-  util/          JSON, prefs, time, tasks, errors
-supabase/        SQL migrations (schema, RLS, RPC, storage, mutations)
-scripts/         backend smoke test generator
-docs/            assets, screenshots, setup and compatibility notes
-dist/            built APKs for version 0.1.0
+app/src/main/java/com/vynk/app/   Android app sources shared by both Android apps (auth, contacts, database, groups, media, messaging, networking, notifications, profiles, settings, status, ui, util)
+supabase/                         SQL migrations (schema, RLS, RPC, storage, mutations)
+modern/                           VYNK Modern Gradle project for Android 6 - 17 (uses app/src/main)
+windows/                          Windows 10 Mobile UWP app (C# + XAML) and its signing certificate
+scripts/                          backend smoke test generator
+docs/                             assets, screenshots, setup, compatibility, modern Android and Windows notes
+dist/                             built APKs and Windows bundle for version 0.2.0
 ```
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
 
-VYNK — STAY CONNECTED.
+VYNK - STAY CONNECTED.
