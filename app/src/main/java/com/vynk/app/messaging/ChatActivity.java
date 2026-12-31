@@ -24,6 +24,7 @@ import android.provider.OpenableColumns;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.AbsListView;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -95,7 +96,13 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
     private ImageView btnSend;
     private ImageView btnAttach;
     private ImageView btnChatMore;
+    private ImageView btnChatSearch;
     private ImageView btnChatBack;
+    private LinearLayout searchBar;
+    private EditText etChatSearch;
+    private TextView tvSearchCount;
+    /** True while the user searches saved messages of this chat. */
+    private boolean searchActive;
     private LinearLayout replyBar;
     private LinearLayout inputBar;
     private LinearLayout recordBar;
@@ -166,7 +173,17 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         btnSend = (ImageView) findViewById(R.id.btnSend);
         btnAttach = (ImageView) findViewById(R.id.btnAttach);
         btnChatMore = (ImageView) findViewById(R.id.btnChatMore);
+        btnChatSearch = (ImageView) findViewById(R.id.btnChatSearch);
         btnChatBack = (ImageView) findViewById(R.id.btnChatBack);
+        searchBar = (LinearLayout) findViewById(R.id.searchBar);
+        etChatSearch = (EditText) findViewById(R.id.etChatSearch);
+        tvSearchCount = (TextView) findViewById(R.id.tvSearchCount);
+        btnChatSearch.setColorFilter(colors.textSecondary);
+        ((ImageView) findViewById(R.id.btnSearchClose)).setColorFilter(colors.textSecondary);
+        etChatSearch.setTextColor(colors.textPrimary);
+        etChatSearch.setHintTextColor(colors.textSecondary);
+        tvSearchCount.setTextColor(colors.textSecondary);
+        searchBar.setBackgroundColor(colors.bgSecondary);
         replyBar = (LinearLayout) findViewById(R.id.replyBar);
         inputBar = (LinearLayout) findViewById(R.id.inputBar);
         recordBar = (LinearLayout) findViewById(R.id.recordBar);
@@ -235,6 +252,28 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         btnChatMore.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (conv != null) ConversationActions.showMenu(ChatActivity.this, conv, null);
+            }
+        });
+        btnChatSearch.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (searchActive) closeSearch();
+                else openSearch();
+            }
+        });
+        findViewById(R.id.btnSearchClose).setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                closeSearch();
+            }
+        });
+        etChatSearch.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            public void afterTextChanged(Editable s) {
+                runSearch();
             }
         });
         btnAttach.setOnClickListener(new View.OnClickListener() {
@@ -432,7 +471,58 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         }
     }
 
+    // ------------------------------------------------------------------
+    // In-chat search (saved messages of this conversation)
+    // ------------------------------------------------------------------
+
+    private void openSearch() {
+        if (searchActive) return;
+        searchActive = true;
+        searchBar.setVisibility(View.VISIBLE);
+        etChatSearch.requestFocus();
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null) imm.showSoftInput(etChatSearch, InputMethodManager.SHOW_IMPLICIT);
+        runSearch();
+    }
+
+    private void closeSearch() {
+        if (!searchActive) return;
+        searchActive = false;
+        searchBar.setVisibility(View.GONE);
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null && etChatSearch.getWindowToken() != null) {
+            imm.hideSoftInputFromWindow(etChatSearch.getWindowToken(), 0);
+        }
+        etChatSearch.setText("");
+        tvSearchCount.setText("");
+        loadMessages(true);
+    }
+
+    private void runSearch() {
+        if (!searchActive) return;
+        String q = etChatSearch.getText().toString().trim();
+        if (q.length() == 0) {
+            tvSearchCount.setText("Type a word to find messages saved on this phone.");
+            List<Message> recent = MessageStore.latest(this, convId, Math.max(PAGE, adapter.getCount() + 12));
+            adapter.setItems(recent);
+            hasOlder = MessageStore.count(this, convId) > recent.size();
+            tvChatEmpty.setVisibility(recent.isEmpty() ? View.VISIBLE : View.GONE);
+            return;
+        }
+        List<Message> found = MessageStore.searchLocal(this, convId, q, 100);
+        adapter.setItems(found);
+        tvChatEmpty.setVisibility(View.GONE);
+        if (found.isEmpty()) {
+            tvSearchCount.setText("No messages match \"" + q + "\". Only messages saved on this phone are searched.");
+        } else if (found.size() >= 100) {
+            tvSearchCount.setText("Showing the newest 100 matches.");
+        } else {
+            tvSearchCount.setText(found.size() == 1 ? "1 message found" : found.size() + " messages found");
+        }
+    }
+
     private void loadMessages(boolean scrollToBottom) {
+        if (searchActive) return;
         int target = Math.max(PAGE, adapter.getCount() + 12);
         final List<Message> msgs = MessageStore.latest(this, convId, target);
         adapter.setItems(msgs);
@@ -527,6 +617,10 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
         if (isFinishing()) return;
         boolean hadConv = conv != null;
         loadConversation();
+        if (searchActive) {
+            runSearch();
+            return;
+        }
         if (hadConv != (conv != null)) loadMessages(true);
         int oldCount = adapter.getCount();
         boolean atBottom = list.getLastVisiblePosition() >= oldCount - 2;
@@ -548,6 +642,10 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
 
     @Override
     public void onBackPressed() {
+        if (searchActive) {
+            closeSearch();
+            return;
+        }
         finish();
     }
 
