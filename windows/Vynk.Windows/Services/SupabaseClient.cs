@@ -63,7 +63,7 @@ namespace Vynk.Windows.Services
                 HttpRequestMessage request = new HttpRequestMessage(method, new Uri(BaseUrl + path));
                 request.Headers.TryAppendWithoutValidation("apikey", AnonKey);
                 request.Headers.TryAppendWithoutValidation("Accept", "application/json");
-                request.Headers.TryAppendWithoutValidation("X-Client-Info", "vynk-windows/0.1.0");
+                request.Headers.TryAppendWithoutValidation("X-Client-Info", "vynk-windows/0.2.0");
                 if (auth)
                 {
                     SessionData s = AppState.Session;

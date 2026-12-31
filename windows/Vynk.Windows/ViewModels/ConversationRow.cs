@@ -7,6 +7,15 @@ using Windows.UI.Xaml.Media.Imaging;
 
 namespace Vynk.Windows.ViewModels
 {
+    /// <summary>One result in the in-chat message search list.</summary>
+    public sealed class SearchResultVM
+    {
+        public string Title { get; set; }
+        public string Snippet { get; set; }
+        public string MessageId { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
+    }
+
     /// <summary>One row in the chats list, built from a Conversation and the local profile cache.</summary>
     public sealed class ConversationRow : System.ComponentModel.INotifyPropertyChanged
     {

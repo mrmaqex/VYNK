@@ -8,7 +8,7 @@
   <Identity
     Name="Vynk.Windows"
     Publisher="CN=VYNK"
-    Version="0.1.0.0" />
+    Version="0.2.0.0" />
 
   <mp:PhoneIdentity
     PhoneProductId="2f1c6f0e-5b0c-4d7a-9d63-6a0f7b3e8c21"

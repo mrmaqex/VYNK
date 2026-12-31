@@ -81,6 +81,9 @@ namespace Vynk.Windows.Pages
         private bool _editingInFlight;
         private string _outboxConvId;
 
+        // Set while this page is on screen, so SyncService does not toast the chat the user is reading.
+        public static string ActiveConversationId { get; private set; }
+
         public ChatPage()
         {
             InitializeComponent();
@@ -102,12 +105,18 @@ namespace Vynk.Windows.Pages
             base.OnNavigatedTo(e);
             _convId = e.Parameter as string;
             _myId = CurrentUserId();
+            ActiveConversationId = _convId;
             if (!string.IsNullOrEmpty(_convId) && !_subscribed)
             {
                 _subscribed = true;
                 SyncService.Synced += OnSynced;
             }
             RefreshAll(true);
+            if (!string.IsNullOrEmpty(_convId))
+            {
+                string draft = AppState.GetDraft(_convId);
+                if (draft.Length > 0) InputBox.Text = draft;
+            }
             var ignore = LoadOutboxAsync();
         }
 
@@ -118,6 +127,8 @@ namespace Vynk.Windows.Pages
                 _subscribed = false;
                 SyncService.Synced -= OnSynced;
             }
+            if (!string.IsNullOrEmpty(_convId) && _editVm == null) AppState.SetDraft(_convId, InputBox.Text ?? "");
+            if (ActiveConversationId == _convId) ActiveConversationId = null;
             _voiceTimer.Stop();
             StopVoiceInternal();
             CancelRecording();
@@ -131,6 +142,11 @@ namespace Vynk.Windows.Pages
             if (ImageOverlay.Visibility == Visibility.Visible)
             {
                 ClearImageOverlay();
+                return true;
+            }
+            if (SearchPanel.Visibility == Visibility.Visible)
+            {
+                CloseSearch();
                 return true;
             }
             if (_recording)
@@ -457,7 +473,111 @@ namespace Vynk.Windows.Pages
 
         private void Header_Click(object sender, RoutedEventArgs e)
         {
-            if (!_isGroup && !string.IsNullOrEmpty(_peerId)) Nav.Go(typeof(ProfilePage), _peerId);
+            if (_isGroup)
+            {
+                if (!string.IsNullOrEmpty(_convId)) Nav.Go(typeof(GroupInfoPage), _convId);
+            }
+            else if (!string.IsNullOrEmpty(_peerId))
+            {
+                Nav.Go(typeof(ProfilePage), _peerId);
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // In-chat search
+        // ------------------------------------------------------------------
+
+        private void Search_Click(object sender, RoutedEventArgs e)
+        {
+            if (SearchPanel.Visibility == Visibility.Visible) CloseSearch();
+            else OpenSearch();
+        }
+
+        private void OpenSearch()
+        {
+            SearchPanel.Visibility = Visibility.Visible;
+            SearchBox.Text = "";
+            SearchResults.ItemsSource = null;
+            SearchHint.Text = "Type a word to find messages in this chat.";
+            try { SearchBox.Focus(FocusState.Programmatic); } catch { }
+        }
+
+        private void CloseSearch()
+        {
+            SearchPanel.Visibility = Visibility.Collapsed;
+            SearchResults.ItemsSource = null;
+        }
+
+        private void SearchClose_Click(object sender, RoutedEventArgs e)
+        {
+            CloseSearch();
+        }
+
+        private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            RunSearch();
+        }
+
+        private void RunSearch()
+        {
+            if (string.IsNullOrEmpty(_convId)) return;
+            string q = (SearchBox.Text ?? "").Trim();
+            if (q.Length == 0)
+            {
+                SearchResults.ItemsSource = null;
+                SearchHint.Text = "Type a word to find messages in this chat.";
+                return;
+            }
+            List<ChatMessage> all = SyncService.GetMessages(_convId);
+            List<SearchResultVM> results = new List<SearchResultVM>();
+            for (int i = all.Count - 1; i >= 0 && results.Count < 60; i--)
+            {
+                ChatMessage m = all[i];
+                if (m.Kind == "system") continue;
+                string haystack = m.IsDeleted ? "This message was deleted" : ((m.Body ?? "") + " " + (m.MediaName ?? "") + " " + m.Kind);
+                if (haystack.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                string author;
+                if (m.SenderId == _myId) author = "You";
+                else
+                {
+                    Profile p = SyncService.GetProfile(m.SenderId);
+                    author = p != null ? p.Name : "Vynk user";
+                }
+                string snippet;
+                if (m.IsDeleted) snippet = "This message was deleted";
+                else if (!string.IsNullOrEmpty(m.Body)) snippet = m.Body;
+                else if (m.Kind == "image") snippet = "Photo";
+                else if (m.Kind == "video") snippet = "Video";
+                else if (m.Kind == "voice" || m.Kind == "audio") snippet = "Voice message";
+                else if (m.Kind == "file") snippet = "Document: " + (string.IsNullOrEmpty(m.MediaName) ? "file" : m.MediaName);
+                else snippet = "";
+                snippet = snippet.Replace("\r", " ").Replace("\n", " ").Trim();
+                string when = m.CreatedAt > DateTimeOffset.MinValue.AddYears(1)
+                    ? m.CreatedAt.ToLocalTime().ToString("dd MMM HH:mm", CultureInfo.InvariantCulture)
+                    : "";
+                SearchResultVM row = new SearchResultVM();
+                row.Title = when.Length > 0 ? author + " \u00b7 " + when : author;
+                row.Snippet = snippet;
+                row.MessageId = m.Id;
+                row.CreatedAt = m.CreatedAt;
+                results.Add(row);
+            }
+            SearchResults.ItemsSource = results;
+            SearchHint.Text = results.Count == 0
+                ? "No messages match \u201c" + q + "\u201d. Load older messages to search further back."
+                : results.Count + (results.Count == 1 ? " result" : " results") + " (newest first)";
+        }
+
+        private void SearchResults_ItemClick(object sender, ItemClickEventArgs e)
+        {
+            SearchResultVM row = e.ClickedItem as SearchResultVM;
+            if (row == null) return;
+            MessageVM vm;
+            if (!string.IsNullOrEmpty(row.MessageId) && _byId.TryGetValue(row.MessageId, out vm))
+            {
+                CloseSearch();
+                MessagesList.ScrollIntoView(vm);
+            }
         }
 
         private async void Retry_Tapped(object sender, TappedRoutedEventArgs e)
@@ -479,6 +599,7 @@ namespace Vynk.Windows.Pages
         {
             UpdateComposerState();
             if (_recording) return;
+            if (_convId != null && _editVm == null) AppState.SetDraft(_convId, InputBox.Text ?? "");
             string text = (InputBox.Text ?? "").Trim();
             if (text.Length > 0) TouchTyping();
             else StopTyping();
@@ -541,6 +662,7 @@ namespace Vynk.Windows.Pages
             }
             if (text.Length == 0) return;
             InputBox.Text = "";
+            AppState.SetDraft(_convId, "");
             StopTyping();
             MessageVM vm = NewLocalMessage("text");
             vm.Body = text;
@@ -895,7 +1017,7 @@ namespace Vynk.Windows.Pages
         private static bool CanForward(MessageVM vm)
         {
             if (vm == null || vm.IsDeleted || string.IsNullOrEmpty(vm.Id)) return false;
-            return vm.Kind == "text" || vm.Kind == "image" || vm.Kind == "voice" || vm.Kind == "audio";
+            return vm.Kind == "text" || vm.Kind == "image" || vm.Kind == "voice" || vm.Kind == "audio" || vm.Kind == "video" || vm.Kind == "file";
         }
 
         private void More_Click(object sender, RoutedEventArgs e)
@@ -911,6 +1033,18 @@ namespace Vynk.Windows.Pages
             MessageVM vm = el != null ? el.Tag as MessageVM : null;
             // Photos and voice notes already use their own tap (open photo / play voice).
             if (vm == null || vm.IsSystem || vm.IsDeleted || vm.IsImage || vm.IsVoice) return;
+            if (vm.Kind == "video" && vm.Status == "sent" && !string.IsNullOrEmpty(vm.MediaPath))
+            {
+                e.Handled = true;
+                var ignoreVideo = OpenVideoAsync(vm);
+                return;
+            }
+            if (vm.Kind == "file" && vm.Status == "sent" && !string.IsNullOrEmpty(vm.MediaPath))
+            {
+                e.Handled = true;
+                var ignoreFile = OpenFileAsync(vm);
+                return;
+            }
             ShowMessageMenu(vm, el);
             e.Handled = true;
         }
@@ -965,30 +1099,104 @@ namespace Vynk.Windows.Pages
         // Photos
         // ------------------------------------------------------------------
 
+        private static string MimeFor(string ext, string kind)
+        {
+            switch (ext)
+            {
+                case ".jpg":
+                case ".jpeg": return "image/jpeg";
+                case ".png": return "image/png";
+                case ".gif": return "image/gif";
+                case ".webp": return "image/webp";
+                case ".mp4":
+                case ".m4v": return "video/mp4";
+                case ".mov": return "video/quicktime";
+                case ".3gp": return "video/3gpp";
+                case ".webm": return "video/webm";
+                case ".mkv": return "video/x-matroska";
+                case ".mp3": return "audio/mpeg";
+                case ".m4a": return "audio/mp4";
+                case ".aac": return "audio/aac";
+                case ".wav": return "audio/wav";
+                case ".ogg": return "audio/ogg";
+                case ".flac": return "audio/flac";
+                case ".opus": return "audio/opus";
+                case ".pdf": return "application/pdf";
+                case ".txt": return "text/plain";
+                case ".zip": return "application/zip";
+                case ".rar": return "application/vnd.rar";
+                case ".7z": return "application/x-7z-compressed";
+                case ".csv": return "text/csv";
+                case ".json": return "application/json";
+                case ".xml": return "application/xml";
+                case ".doc": return "application/msword";
+                case ".docx": return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                case ".xls": return "application/vnd.ms-excel";
+                case ".xlsx": return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                case ".ppt": return "application/vnd.ms-powerpoint";
+                case ".pptx": return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+                default: return kind == "image" ? "image/jpeg" : "application/octet-stream";
+            }
+        }
+
         private async void Photo_Click(object sender, RoutedEventArgs e)
         {
             if (_recording || _pickingPhoto || string.IsNullOrEmpty(_convId) || string.IsNullOrEmpty(_myId)) return;
+            int choice = await Dialogs.ChooseAsync("Attach", new List<string> { "Photo", "Video", "Document", "Audio" });
+            if (choice < 0) return;
             _pickingPhoto = true;
             try
             {
+                string kind = choice == 0 ? "image" : choice == 1 ? "video" : choice == 2 ? "file" : "audio";
                 FileOpenPicker picker = new FileOpenPicker();
-                picker.SuggestedStartLocation = PickerLocationId.PicturesLibrary;
-                picker.FileTypeFilter.Add(".jpg");
-                picker.FileTypeFilter.Add(".jpeg");
-                picker.FileTypeFilter.Add(".png");
-                picker.FileTypeFilter.Add(".gif");
-                picker.FileTypeFilter.Add(".webp");
+                if (kind == "image")
+                {
+                    picker.SuggestedStartLocation = PickerLocationId.PicturesLibrary;
+                    picker.FileTypeFilter.Add(".jpg");
+                    picker.FileTypeFilter.Add(".jpeg");
+                    picker.FileTypeFilter.Add(".png");
+                    picker.FileTypeFilter.Add(".gif");
+                    picker.FileTypeFilter.Add(".webp");
+                }
+                else if (kind == "video")
+                {
+                    picker.SuggestedStartLocation = PickerLocationId.VideosLibrary;
+                    picker.FileTypeFilter.Add(".mp4");
+                    picker.FileTypeFilter.Add(".m4v");
+                    picker.FileTypeFilter.Add(".mov");
+                    picker.FileTypeFilter.Add(".3gp");
+                    picker.FileTypeFilter.Add(".webm");
+                    picker.FileTypeFilter.Add(".mkv");
+                }
+                else if (kind == "audio")
+                {
+                    picker.SuggestedStartLocation = PickerLocationId.MusicLibrary;
+                    picker.FileTypeFilter.Add(".mp3");
+                    picker.FileTypeFilter.Add(".m4a");
+                    picker.FileTypeFilter.Add(".aac");
+                    picker.FileTypeFilter.Add(".wav");
+                    picker.FileTypeFilter.Add(".ogg");
+                    picker.FileTypeFilter.Add(".flac");
+                    picker.FileTypeFilter.Add(".opus");
+                }
+                else
+                {
+                    picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
+                    string[] exts = { ".pdf", ".txt", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".zip", ".rar", ".7z", ".csv", ".json", ".xml" };
+                    foreach (string x in exts) picker.FileTypeFilter.Add(x);
+                }
                 StorageFile file = await picker.PickSingleFileAsync();
                 if (file == null) return;
                 IBuffer buffer = await FileIO.ReadBufferAsync(file);
                 if (buffer.Length == 0)
                 {
-                    await Dialogs.AlertAsync("Photo problem", "That file is empty. Choose another photo.", "ok");
+                    await Dialogs.AlertAsync("Attachment problem", "That file is empty. Choose another one.", "ok");
                     return;
                 }
-                if (buffer.Length > 15L * 1024L * 1024L)
+                long limit = kind == "image" ? 15L * 1024L * 1024L : 20L * 1024L * 1024L;
+                if (buffer.Length > limit)
                 {
-                    await Dialogs.AlertAsync("Photo too large", "Choose a photo smaller than 15 MB.", "ok");
+                    await Dialogs.AlertAsync("File too large", kind == "image" ? "Choose a photo smaller than 15 MB." : "Choose a file smaller than 20 MB.", "ok");
                     return;
                 }
                 byte[] bytes = new byte[(int)buffer.Length];
@@ -997,31 +1205,54 @@ namespace Vynk.Windows.Pages
                     reader.ReadBytes(bytes);
                 }
                 string ext = Path.GetExtension(file.Name ?? "").ToLowerInvariant();
-                if (ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".gif" && ext != ".webp") ext = ".jpg";
-                string mime = ext == ".png" ? "image/png" : ext == ".gif" ? "image/gif" : ext == ".webp" ? "image/webp" : "image/jpeg";
-                string name = "photo_" + DateTimeOffset.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ext;
+                string mime = MimeFor(ext, kind);
+                string stamp = DateTimeOffset.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture);
 
-                MessageVM vm = NewLocalMessage("image");
-                vm.PendingBytes = bytes;
-                vm.PendingFileName = name;
-                vm.PendingMime = mime;
-                vm.MediaSize = bytes.Length;
-                // Show the chosen photo right away while it uploads.
-                try
+                MessageVM vm;
+                if (kind == "image")
                 {
-                    BitmapImage preview = new BitmapImage();
-                    preview.DecodePixelWidth = 720;
-                    using (InMemoryRandomAccessStream stream = new InMemoryRandomAccessStream())
+                    if (ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".gif" && ext != ".webp")
                     {
-                        await stream.WriteAsync(bytes.AsBuffer());
-                        stream.Seek(0);
-                        await preview.SetSourceAsync(stream);
+                        ext = ".jpg";
+                        mime = "image/jpeg";
                     }
-                    vm.SetImage(preview);
+                    string name = "photo_" + stamp + ext;
+                    vm = NewLocalMessage("image");
+                    vm.PendingBytes = bytes;
+                    vm.PendingFileName = name;
+                    vm.PendingMime = mime;
+                    vm.MediaName = name;
+                    vm.MediaSize = bytes.Length;
+                    // Show the chosen photo right away while it uploads.
+                    try
+                    {
+                        BitmapImage preview = new BitmapImage();
+                        preview.DecodePixelWidth = 720;
+                        using (InMemoryRandomAccessStream stream = new InMemoryRandomAccessStream())
+                        {
+                            await stream.WriteAsync(bytes.AsBuffer());
+                            stream.Seek(0);
+                            await preview.SetSourceAsync(stream);
+                        }
+                        vm.SetImage(preview);
+                    }
+                    catch
+                    {
+                        // The placeholder stays until the upload finishes.
+                    }
                 }
-                catch
+                else
                 {
-                    // The placeholder stays until the upload finishes.
+                    string displayName = string.IsNullOrEmpty(file.Name) ? ("attachment" + ext) : file.Name;
+                    string safeName = Format.SanitizeFileName(file.Name);
+                    if (safeName == "file" || safeName.Length < 2) safeName = kind + "_" + stamp + ext;
+                    string msgKind = kind == "video" ? "video" : kind == "audio" ? "audio" : "file";
+                    vm = NewLocalMessage(msgKind);
+                    vm.PendingBytes = bytes;
+                    vm.PendingFileName = safeName;
+                    vm.PendingMime = mime;
+                    vm.MediaName = displayName;
+                    vm.MediaSize = bytes.Length;
                 }
                 ApplyReplyTarget(vm);
                 _local.Add(vm);
@@ -1031,7 +1262,7 @@ namespace Vynk.Windows.Pages
             }
             catch (Exception)
             {
-                await Dialogs.AlertAsync("Photo problem", "The photo could not be read. Try another one.", "ok");
+                await Dialogs.AlertAsync("Attachment problem", "The file could not be read. Try another one.", "ok");
             }
             finally
             {
@@ -1087,6 +1318,14 @@ namespace Vynk.Windows.Pages
         private void ShowImageOverlay(MessageVM vm)
         {
             _overlayVm = vm;
+            try
+            {
+                VideoOverlayPlayer.Stop();
+                VideoOverlayPlayer.Source = null;
+                VideoOverlayPlayer.Visibility = Visibility.Collapsed;
+            }
+            catch { }
+            OverlayImage.Visibility = Visibility.Visible;
             OverlayImage.Source = vm.ImageSource as ImageSource;
             ImageOverlay.Visibility = Visibility.Visible;
         }
@@ -1095,7 +1334,18 @@ namespace Vynk.Windows.Pages
         {
             _overlayVm = null;
             OverlayImage.Source = null;
-            if (ImageOverlay != null) ImageOverlay.Visibility = Visibility.Collapsed;
+            try
+            {
+                if (VideoOverlayPlayer != null)
+                {
+                    VideoOverlayPlayer.Stop();
+                    VideoOverlayPlayer.Source = null;
+                    VideoOverlayPlayer.Visibility = Visibility.Collapsed;
+                }
+                if (OverlayImage != null) OverlayImage.Visibility = Visibility.Visible;
+                if (ImageOverlay != null) ImageOverlay.Visibility = Visibility.Collapsed;
+            }
+            catch { }
         }
 
         private void OverlayClose_Click(object sender, RoutedEventArgs e)
@@ -1105,8 +1355,67 @@ namespace Vynk.Windows.Pages
 
         private void Overlay_Tapped(object sender, TappedRoutedEventArgs e)
         {
-            if (e.OriginalSource == OverlayImage) return;
+            // Taps on the photo or on the video controls must not close the viewer.
+            if (e.OriginalSource != ImageOverlay) return;
             ClearImageOverlay();
+        }
+
+        private void VideoOverlay_Ended(object sender, RoutedEventArgs e)
+        {
+            // Keep the last frame and the transport controls visible so the video can be replayed.
+        }
+
+        private async void VideoOverlay_Failed(object sender, ExceptionRoutedEventArgs e)
+        {
+            ClearImageOverlay();
+            await Dialogs.AlertAsync("Video", "The video could not be played on this phone.", "ok");
+        }
+
+        private bool _openingVideo;
+
+        private async Task OpenVideoAsync(MessageVM vm)
+        {
+            if (_openingVideo || vm == null || string.IsNullOrEmpty(vm.MediaPath)) return;
+            _openingVideo = true;
+            try
+            {
+                _overlayVm = vm;
+                OverlayImage.Source = null;
+                OverlayImage.Visibility = Visibility.Collapsed;
+                ImageOverlay.Visibility = Visibility.Visible;
+                StorageFile file = await MediaCache.GetMediaFileAsync("media", vm.MediaPath);
+                if (_overlayVm != vm) return;
+                VideoOverlayPlayer.Source = MediaCache.LocalUri(file);
+                VideoOverlayPlayer.Visibility = Visibility.Visible;
+                VideoOverlayPlayer.Play();
+            }
+            catch
+            {
+                ClearImageOverlay();
+                await Dialogs.AlertAsync("Video", "The video could not be loaded. Check your connection and try again.", "ok");
+            }
+            finally
+            {
+                _openingVideo = false;
+            }
+        }
+
+        private async Task OpenFileAsync(MessageVM vm)
+        {
+            if (vm == null || string.IsNullOrEmpty(vm.MediaPath)) return;
+            try
+            {
+                StorageFile file = await MediaCache.GetMediaFileAsync("media", vm.MediaPath);
+                bool opened = await Launcher.LaunchFileAsync(file);
+                if (!opened)
+                {
+                    await Dialogs.AlertAsync("Document", "No app on this phone can open " + (string.IsNullOrEmpty(vm.MediaName) ? "this file" : vm.MediaName) + ".", "ok");
+                }
+            }
+            catch
+            {
+                await Dialogs.AlertAsync("Document", "The file could not be downloaded. Check your connection and try again.", "ok");
+            }
         }
 
         // ------------------------------------------------------------------

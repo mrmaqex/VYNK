@@ -8,10 +8,12 @@ using Vynk.Windows.Pages;
 
 namespace Vynk.Windows.Views
 {
-    /// <summary>Settings pivot: account, sync state, sign out and about.</summary>
+    /// <summary>Settings pivot: account, sync state, notifications, privacy, storage, sign out and about.</summary>
     public partial class SettingsView : UserControl
     {
         private bool _signingOut;
+        private bool _loadingSettings;
+        private bool _clearing;
 
         public SettingsView()
         {
@@ -64,11 +66,82 @@ namespace Vynk.Windows.Views
             string err = SyncService.LastError;
             SyncErrorText.Text = err ?? "";
             SyncErrorText.Visibility = string.IsNullOrEmpty(err) ? Visibility.Collapsed : Visibility.Visible;
+
+            VersionText.Text = "VYNK " + AppState.AppVersion + " for Windows 10 Mobile";
+            LoadNotificationSwitches();
+        }
+
+        private void LoadNotificationSwitches()
+        {
+            _loadingSettings = true;
+            try
+            {
+                SetSwitch(ToastsSwitch, AppState.GetBool("notif_toasts", true));
+                SetSwitch(SoundSwitch, AppState.GetBool("notif_sound", true));
+                SetSwitch(PreviewSwitch, AppState.GetBool("notif_preview", true));
+            }
+            finally
+            {
+                _loadingSettings = false;
+            }
+        }
+
+        private static void SetSwitch(ToggleSwitch sw, bool value)
+        {
+            if (sw.IsOn != value) sw.IsOn = value;
+        }
+
+        private void Notif_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (_loadingSettings) return;
+            ToggleSwitch sw = sender as ToggleSwitch;
+            if (sw == null) return;
+            string key = sw.Tag as string;
+            if (string.IsNullOrEmpty(key)) return;
+            AppState.SetBool(key, sw.IsOn);
         }
 
         private void EditProfile_Click(object sender, RoutedEventArgs e)
         {
             Nav.Go(typeof(EditProfilePage));
+        }
+
+        private void Privacy_Click(object sender, RoutedEventArgs e)
+        {
+            Nav.Go(typeof(PrivacyPage));
+        }
+
+        private void Blocked_Click(object sender, RoutedEventArgs e)
+        {
+            Nav.Go(typeof(BlockedPage));
+        }
+
+        private void ChangePassword_Click(object sender, RoutedEventArgs e)
+        {
+            Nav.Go(typeof(ChangePasswordPage));
+        }
+
+        private async void ClearCache_Click(object sender, RoutedEventArgs e)
+        {
+            if (_clearing) return;
+            bool ok = await Dialogs.ConfirmAsync("Clear cached media", "Delete cached photos, videos, voice notes and status media from this phone? They download again when you open them.", "clear", "cancel");
+            if (!ok) return;
+            _clearing = true;
+            ClearCacheButton.IsEnabled = false;
+            try
+            {
+                await MediaCache.ClearAsync();
+                await Dialogs.AlertAsync("Media cleared", "Cached media cleared.");
+            }
+            catch
+            {
+                await Dialogs.AlertAsync("Media", "Some cached files could not be removed. Try again.");
+            }
+            finally
+            {
+                _clearing = false;
+                ClearCacheButton.IsEnabled = true;
+            }
         }
 
         private async void SyncNow_Click(object sender, RoutedEventArgs e)

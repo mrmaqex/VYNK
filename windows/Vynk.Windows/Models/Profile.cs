@@ -20,6 +20,11 @@ namespace Vynk.Windows.Models
         public bool IsContact { get; set; }
         public bool IsFavorite { get; set; }
         public bool CanMessage { get; set; } = true;
+        // My own privacy settings (present on the own profile returned by vynk_sync).
+        public string PrivacyLastSeen { get; set; }
+        public string PrivacyOnline { get; set; }
+        public string PrivacyProfile { get; set; }
+        public bool? PrivacyReadReceipts { get; set; }
 
         public string Name
         {
@@ -53,7 +58,34 @@ namespace Vynk.Windows.Models
             p.IsContact = JsonX.Bool(o, "is_contact", false);
             p.IsFavorite = JsonX.Bool(o, "is_favorite", false);
             p.CanMessage = JsonX.Bool(o, "can_message", true);
+            p.PrivacyLastSeen = JsonX.Str(o, "privacy_last_seen");
+            p.PrivacyOnline = JsonX.Str(o, "privacy_online");
+            p.PrivacyProfile = JsonX.Str(o, "privacy_profile");
+            p.PrivacyReadReceipts = JsonX.BoolOrNull(o, "privacy_read_receipts");
             return p;
+        }
+
+        /// <summary>Writes the profile back out for the on-device history cache.</summary>
+        public JsonObject ToJson()
+        {
+            JsonObject o = new JsonObject();
+            o["id"] = JsonValue.CreateStringValue(Id ?? "");
+            if (Username != null) o["username"] = JsonValue.CreateStringValue(Username);
+            if (DisplayName != null) o["display_name"] = JsonValue.CreateStringValue(DisplayName);
+            if (Bio != null) o["bio"] = JsonValue.CreateStringValue(Bio);
+            if (AvatarUrl != null) o["avatar_url"] = JsonValue.CreateStringValue(AvatarUrl);
+            if (IsOnline.HasValue) o["is_online"] = JsonValue.CreateBooleanValue(IsOnline.Value);
+            if (LastSeenAt > DateTimeOffset.MinValue.AddYears(1)) o["last_seen_at"] = JsonValue.CreateStringValue(JsonX.Iso(LastSeenAt));
+            if (CreatedAt > DateTimeOffset.MinValue.AddYears(1)) o["created_at"] = JsonValue.CreateStringValue(JsonX.Iso(CreatedAt));
+            o["is_self"] = JsonValue.CreateBooleanValue(IsSelf);
+            o["is_contact"] = JsonValue.CreateBooleanValue(IsContact);
+            o["is_favorite"] = JsonValue.CreateBooleanValue(IsFavorite);
+            o["can_message"] = JsonValue.CreateBooleanValue(CanMessage);
+            if (!string.IsNullOrEmpty(PrivacyLastSeen)) o["privacy_last_seen"] = JsonValue.CreateStringValue(PrivacyLastSeen);
+            if (!string.IsNullOrEmpty(PrivacyOnline)) o["privacy_online"] = JsonValue.CreateStringValue(PrivacyOnline);
+            if (!string.IsNullOrEmpty(PrivacyProfile)) o["privacy_profile"] = JsonValue.CreateStringValue(PrivacyProfile);
+            if (PrivacyReadReceipts.HasValue) o["privacy_read_receipts"] = JsonValue.CreateBooleanValue(PrivacyReadReceipts.Value);
+            return o;
         }
     }
 }

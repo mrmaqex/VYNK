@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Vynk.Windows.Common;
 using Windows.Data.Json;
 using Windows.Storage;
@@ -19,6 +20,8 @@ namespace Vynk.Windows.Services
     /// <summary>Keeps the login session and small settings in the app's local settings.</summary>
     public static class AppState
     {
+        public const string AppVersion = "0.2.0";
+
         public static SessionData Session { get; private set; }
 
         public static bool IsLoggedIn
@@ -172,6 +175,77 @@ namespace Vynk.Windows.Services
                 try { Settings.Values.Remove(k); }
                 catch { }
             }
+            try
+            {
+                // Remove saved chat drafts too, so another account never sees them.
+                List<string> drafts = new List<string>();
+                foreach (string k in Settings.Values.Keys)
+                {
+                    if (k.StartsWith("draft_", StringComparison.Ordinal)) drafts.Add(k);
+                }
+                foreach (string k in drafts) Settings.Values.Remove(k);
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>Reads a true/false setting saved in LocalSettings (notifications, etc.).</summary>
+        public static bool GetBool(string key, bool fallback)
+        {
+            try
+            {
+                object v;
+                if (Settings.Values.TryGetValue(key, out v) && v is bool) return (bool)v;
+            }
+            catch
+            {
+            }
+            return fallback;
+        }
+
+        public static void SetBool(string key, bool value)
+        {
+            try { Settings.Values[key] = value; }
+            catch { }
+        }
+
+        public static string GetString(string key, string fallback = null)
+        {
+            try
+            {
+                object v;
+                if (Settings.Values.TryGetValue(key, out v) && v is string) return (string)v;
+            }
+            catch
+            {
+            }
+            return fallback;
+        }
+
+        public static void SetString(string key, string value)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(value)) Settings.Values.Remove(key);
+                else Settings.Values[key] = value;
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>Per-chat unsent text, kept when the user leaves a chat or closes the app.</summary>
+        public static string GetDraft(string conversationId)
+        {
+            if (string.IsNullOrEmpty(conversationId)) return "";
+            return GetString("draft_" + conversationId, "") ?? "";
+        }
+
+        public static void SetDraft(string conversationId, string text)
+        {
+            if (string.IsNullOrEmpty(conversationId)) return;
+            SetString("draft_" + conversationId, text);
         }
 
         public static void RaiseSessionExpired()

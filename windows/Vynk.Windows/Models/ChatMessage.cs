@@ -63,5 +63,30 @@ namespace Vynk.Windows.Models
             m.UpdatedAt = JsonX.Ts(o, "updated_at");
             return m;
         }
+
+        /// <summary>Writes the row back out for the on-device history cache.</summary>
+        public JsonObject ToJson()
+        {
+            JsonObject o = new JsonObject();
+            o["id"] = JsonValue.CreateStringValue(Id ?? "");
+            if (!string.IsNullOrEmpty(ClientUuid)) o["client_uuid"] = JsonValue.CreateStringValue(ClientUuid);
+            o["conversation_id"] = JsonValue.CreateStringValue(ConversationId ?? "");
+            o["sender_id"] = JsonValue.CreateStringValue(SenderId ?? "");
+            o["kind"] = JsonValue.CreateStringValue(string.IsNullOrEmpty(Kind) ? "text" : Kind);
+            if (Body != null) o["body"] = JsonValue.CreateStringValue(Body);
+            if (!string.IsNullOrEmpty(ReplyToId)) o["reply_to_id"] = JsonValue.CreateStringValue(ReplyToId);
+            if (!string.IsNullOrEmpty(MediaPath)) o["media_path"] = JsonValue.CreateStringValue(MediaPath);
+            if (!string.IsNullOrEmpty(MediaMime)) o["media_mime"] = JsonValue.CreateStringValue(MediaMime);
+            if (!string.IsNullOrEmpty(MediaName)) o["media_name"] = JsonValue.CreateStringValue(MediaName);
+            if (MediaSize > 0) o["media_size"] = JsonValue.CreateNumberValue(MediaSize);
+            if (MediaDurationMs > 0) o["media_duration_ms"] = JsonValue.CreateNumberValue(MediaDurationMs);
+            if (MediaWidth > 0) o["media_width"] = JsonValue.CreateNumberValue(MediaWidth);
+            if (MediaHeight > 0) o["media_height"] = JsonValue.CreateNumberValue(MediaHeight);
+            if (EditedAt > DateTimeOffset.MinValue.AddYears(1)) o["edited_at"] = JsonValue.CreateStringValue(JsonX.Iso(EditedAt));
+            if (DeletedAt > DateTimeOffset.MinValue.AddYears(1)) o["deleted_at"] = JsonValue.CreateStringValue(JsonX.Iso(DeletedAt));
+            if (CreatedAt > DateTimeOffset.MinValue.AddYears(1)) o["created_at"] = JsonValue.CreateStringValue(JsonX.Iso(CreatedAt));
+            if (UpdatedAt > DateTimeOffset.MinValue.AddYears(1)) o["updated_at"] = JsonValue.CreateStringValue(JsonX.Iso(UpdatedAt));
+            return o;
+        }
     }
 }

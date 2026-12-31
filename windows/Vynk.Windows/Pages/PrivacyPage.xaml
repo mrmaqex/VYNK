@@ -1,0 +1,85 @@
+<Page
+    x:Class="Vynk.Windows.Pages.PrivacyPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="{ThemeResource VynkBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="8,8,12,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Style="{StaticResource CircleButtonStyle}" Click="Back_Click" ToolTipService.ToolTip="Back">
+                <FontIcon Glyph="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
+            </Button>
+            <TextBlock Grid.Column="1" Text="privacy" FontSize="24" FontWeight="Light" Foreground="{ThemeResource VynkForegroundBrush}"
+                       VerticalAlignment="Center" Margin="10,0,0,0" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="20,14,20,28" MaxWidth="460" HorizontalAlignment="Stretch">
+                <TextBlock Text="WHO CAN SEE" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,0,0,6" />
+
+                <Border Background="{ThemeResource VynkPanelBrush}" CornerRadius="6" Padding="14,10" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Last seen" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}" />
+                        <TextBlock Text="Show when you were last online" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,4" />
+                        <RadioButton x:Name="LastSeenEveryone" Content="Everyone" GroupName="LastSeen" Foreground="{ThemeResource VynkForegroundBrush}" />
+                        <RadioButton x:Name="LastSeenContacts" Content="My contacts" GroupName="LastSeen" Foreground="{ThemeResource VynkForegroundBrush}" />
+                        <RadioButton x:Name="LastSeenNobody" Content="Nobody" GroupName="LastSeen" Foreground="{ThemeResource VynkForegroundBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{ThemeResource VynkPanelBrush}" CornerRadius="6" Padding="14,10" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Online status" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}" />
+                        <TextBlock Text="Show the green online dot" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,4" />
+                        <RadioButton x:Name="OnlineEveryone" Content="Everyone" GroupName="Online" Foreground="{ThemeResource VynkForegroundBrush}" />
+                        <RadioButton x:Name="OnlineContacts" Content="My contacts" GroupName="Online" Foreground="{ThemeResource VynkForegroundBrush}" />
+                        <RadioButton x:Name="OnlineNobody" Content="Nobody" GroupName="Online" Foreground="{ThemeResource VynkForegroundBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{ThemeResource VynkPanelBrush}" CornerRadius="6" Padding="14,10" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Profile photo and bio" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}" />
+                        <TextBlock Text="Who can view your profile details" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,4" />
+                        <RadioButton x:Name="ProfileEveryone" Content="Everyone" GroupName="Profile" Foreground="{ThemeResource VynkForegroundBrush}" />
+                        <RadioButton x:Name="ProfileContacts" Content="My contacts" GroupName="Profile" Foreground="{ThemeResource VynkForegroundBrush}" />
+                        <RadioButton x:Name="ProfileNobody" Content="Nobody" GroupName="Profile" Foreground="{ThemeResource VynkForegroundBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="MESSAGES" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,12,0,6" />
+                <Border Background="{ThemeResource VynkPanelBrush}" CornerRadius="6" Padding="14,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="Read receipts" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}" />
+                            <TextBlock Text="When off, others do not see blue ticks when you read their messages" FontSize="12"
+                                       Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="ReceiptsSwitch" Grid.Column="1" OnContent="" OffContent="" MinWidth="0"
+                                      VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="Nobody hides the field from other users. Contacts means only people you added as contacts can see it, and everyone means any signed-in user can see it. These settings are stored on the server."
+                           FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="2,14,0,0" />
+
+                <TextBlock x:Name="StatusText" FontSize="13" TextWrapping="Wrap" Visibility="Collapsed" Margin="2,12,0,0" />
+                <Button x:Name="SaveButton" Style="{StaticResource AccentButtonStyle}" Click="Save_Click" Margin="0,14,0,0">
+                    <TextBlock Text="save privacy" FontSize="16" />
+                </Button>
+                <ProgressBar x:Name="Busy" IsIndeterminate="True" Visibility="Collapsed" Margin="0,12,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

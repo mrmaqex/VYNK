@@ -32,6 +32,7 @@ namespace Vynk.Windows.Models
         public string LastMessageMediaName;
         public int LastMessageDuration;
         public DateTimeOffset LastMessageAt = DateTimeOffset.MinValue;
+        public ChatMessage LastMessage;
 
         public bool IsGroup
         {
@@ -63,6 +64,7 @@ namespace Vynk.Windows.Models
             JsonObject lm = JsonX.Obj(o, "last_message");
             if (lm != null)
             {
+                c.LastMessage = ChatMessage.FromJson(lm);
                 c.LastMessageId = JsonX.Str(lm, "id");
                 c.LastMessageSenderId = JsonX.Str(lm, "sender_id");
                 c.LastMessageKind = JsonX.Str(lm, "kind");
@@ -72,6 +74,46 @@ namespace Vynk.Windows.Models
                 c.LastMessageAt = JsonX.Ts(lm, "created_at");
             }
             return c;
+        }
+
+        /// <summary>Writes the conversation to JSON for the on-device history cache.</summary>
+        public JsonObject ToJson()
+        {
+            JsonObject o = new JsonObject();
+            o["id"] = JsonValue.CreateStringValue(Id ?? "");
+            o["type"] = JsonValue.CreateStringValue(string.IsNullOrEmpty(Type) ? "direct" : Type);
+            if (Name != null) o["name"] = JsonValue.CreateStringValue(Name);
+            if (Description != null) o["description"] = JsonValue.CreateStringValue(Description);
+            if (AvatarUrl != null) o["avatar_url"] = JsonValue.CreateStringValue(AvatarUrl);
+            if (CreatedBy != null) o["created_by"] = JsonValue.CreateStringValue(CreatedBy);
+            if (PeerId != null) o["peer_id"] = JsonValue.CreateStringValue(PeerId);
+            o["role"] = JsonValue.CreateStringValue(Role ?? "member");
+            o["members_count"] = JsonValue.CreateNumberValue(MembersCount);
+            o["muted"] = JsonValue.CreateBooleanValue(Muted);
+            o["pinned"] = JsonValue.CreateBooleanValue(Pinned);
+            o["archived"] = JsonValue.CreateBooleanValue(Archived);
+            o["marked_unread"] = JsonValue.CreateBooleanValue(MarkedUnread);
+            o["unread_count"] = JsonValue.CreateNumberValue(UnreadCount);
+            if (JoinedAt > DateTimeOffset.MinValue.AddYears(1)) o["joined_at"] = JsonValue.CreateStringValue(JsonX.Iso(JoinedAt));
+            if (LastReadAt > DateTimeOffset.MinValue.AddYears(1)) o["last_read_at"] = JsonValue.CreateStringValue(JsonX.Iso(LastReadAt));
+            if (UpdatedAt > DateTimeOffset.MinValue.AddYears(1)) o["updated_at"] = JsonValue.CreateStringValue(JsonX.Iso(UpdatedAt));
+            if (LastMessage != null)
+            {
+                o["last_message"] = LastMessage.ToJson();
+            }
+            else if (!string.IsNullOrEmpty(LastMessageId))
+            {
+                JsonObject lm = new JsonObject();
+                lm["id"] = JsonValue.CreateStringValue(LastMessageId);
+                if (LastMessageSenderId != null) lm["sender_id"] = JsonValue.CreateStringValue(LastMessageSenderId);
+                if (LastMessageKind != null) lm["kind"] = JsonValue.CreateStringValue(LastMessageKind);
+                if (LastMessageBody != null) lm["body"] = JsonValue.CreateStringValue(LastMessageBody);
+                if (LastMessageMediaName != null) lm["media_name"] = JsonValue.CreateStringValue(LastMessageMediaName);
+                if (LastMessageDuration > 0) lm["media_duration_ms"] = JsonValue.CreateNumberValue(LastMessageDuration);
+                if (LastMessageAt > DateTimeOffset.MinValue.AddYears(1)) lm["created_at"] = JsonValue.CreateStringValue(JsonX.Iso(LastMessageAt));
+                o["last_message"] = lm;
+            }
+            return o;
         }
     }
 }

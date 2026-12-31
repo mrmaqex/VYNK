@@ -17,6 +17,7 @@ namespace Vynk.Windows.Pages
         public LoginPage()
         {
             InitializeComponent();
+            VersionText.Text = "VYNK " + AppState.AppVersion + " · Windows 10 Mobile";
         }
 
         // The login page is the root: a back press should not return to the shell.
@@ -80,6 +81,11 @@ namespace Vynk.Windows.Pages
         private void Create_Click(object sender, RoutedEventArgs e)
         {
             Nav.Go(typeof(RegisterPage));
+        }
+
+        private void Forgot_Click(object sender, RoutedEventArgs e)
+        {
+            Nav.Go(typeof(ForgotPasswordPage));
         }
 
         private void ShowError(string message)

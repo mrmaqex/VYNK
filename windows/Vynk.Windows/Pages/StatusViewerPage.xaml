@@ -10,27 +10,40 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Top bar -->
-        <Grid Grid.Row="0" Margin="10,10,10,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <controls:AvatarControl x:Name="Avatar" Grid.Column="0" Size="38" Margin="0,0,10,0" />
-            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock x:Name="NameText" FontSize="15" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                <TextBlock x:Name="TimeText" FontSize="12" Foreground="#CCFFFFFF" />
-            </StackPanel>
-            <Button x:Name="DeleteButton" Grid.Column="2" Style="{StaticResource CircleButtonStyle}" Click="Delete_Click"
-                    Margin="0,0,8,0" Visibility="Collapsed" ToolTipService.ToolTip="Delete status">
-                <FontIcon Glyph="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" />
-            </Button>
-            <Button Grid.Column="3" Style="{StaticResource CircleButtonStyle}" Click="Close_Click" ToolTipService.ToolTip="Close">
-                <FontIcon Glyph="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" />
-            </Button>
-        </Grid>
+        <!-- Progress bar + top bar -->
+        <StackPanel Grid.Row="0">
+            <ProgressBar x:Name="AutoProgress" Minimum="0" Maximum="7000" Value="0" Height="3" IsIndeterminate="False"
+                         Foreground="White" Background="#33FFFFFF" Margin="0" />
+            <Grid Margin="10,10,10,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <controls:AvatarControl x:Name="Avatar" Grid.Column="0" Size="38" Margin="0,0,10,0" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="NameText" FontSize="15" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                    <TextBlock x:Name="TimeText" FontSize="12" Foreground="#CCFFFFFF" />
+                </StackPanel>
+                <Button x:Name="ViewersButton" Grid.Column="2" Visibility="Collapsed" Click="Viewers_Click"
+                        Background="Transparent" BorderThickness="0" Padding="8,6" Margin="0,0,4,0" VerticalAlignment="Center"
+                        ToolTipService.ToolTip="People who saw this status">
+                    <StackPanel Orientation="Horizontal">
+                        <FontIcon Glyph="&#xE7B3;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="White" Margin="0,0,4,0" />
+                        <TextBlock x:Name="ViewersText" Text="views" FontSize="12" Foreground="White" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="DeleteButton" Grid.Column="3" Style="{StaticResource CircleButtonStyle}" Click="Delete_Click"
+                        Margin="0,0,8,0" Visibility="Collapsed" ToolTipService.ToolTip="Delete status">
+                    <FontIcon Glyph="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" />
+                </Button>
+                <Button Grid.Column="4" Style="{StaticResource CircleButtonStyle}" Click="Close_Click" ToolTipService.ToolTip="Close">
+                    <FontIcon Glyph="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" />
+                </Button>
+            </Grid>
+        </StackPanel>
 
         <!-- Content -->
         <Grid Grid.Row="1" Margin="0,8,0,0">
@@ -40,10 +53,20 @@
                 <Image x:Name="Photo" Stretch="Uniform" MaxHeight="440" HorizontalAlignment="Center" />
                 <TextBlock x:Name="CaptionText" FontSize="15" Foreground="White" TextWrapping="Wrap" TextAlignment="Center" Margin="20,10,20,0" />
             </StackPanel>
+            <Grid x:Name="VideoPanel" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <MediaElement x:Name="VideoPlayer" Grid.Row="0" AutoPlay="True" AreTransportControlsEnabled="True"
+                              Stretch="Uniform" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                <TextBlock x:Name="VideoCaptionText" Grid.Row="1" FontSize="15" Foreground="White" TextWrapping="Wrap"
+                           TextAlignment="Center" Margin="20,8,20,0" Visibility="Collapsed" />
+            </Grid>
             <TextBlock x:Name="MessageText" FontSize="16" Foreground="White" TextWrapping="Wrap" TextAlignment="Center"
-                       HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" Margin="24,0" />
             <!-- Tap zones for previous / next -->
-            <Grid>
+            <Grid x:Name="TapZones">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
@@ -53,7 +76,13 @@
             </Grid>
         </Grid>
 
-        <!-- Bottom counter -->
-        <TextBlock x:Name="CounterText" Grid.Row="2" FontSize="12" Foreground="#CCFFFFFF" HorizontalAlignment="Center" Margin="0,8,0,14" />
+        <!-- Bottom bar: counter plus reply for other people's statuses -->
+        <Grid Grid.Row="2" Margin="16,6,16,12">
+            <TextBlock x:Name="CounterText" FontSize="12" Foreground="#CCFFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,8,0,8" />
+            <Button x:Name="ReplyButton" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" Click="Reply_Click"
+                    Background="#33FFFFFF" BorderThickness="0" Foreground="White" Padding="16,8">
+                <TextBlock Text="reply" FontSize="14" FontWeight="SemiBold" Foreground="White" />
+            </Button>
+        </Grid>
     </Grid>
 </Page>

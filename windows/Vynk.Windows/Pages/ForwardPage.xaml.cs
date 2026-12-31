@@ -105,13 +105,19 @@ namespace Vynk.Windows.Pages
                 if (string.IsNullOrEmpty(source.Body)) throw new VynkException("This message has no text to forward.");
                 row["body"] = JsonValue.CreateStringValue(source.Body);
             }
-            else if (source.Kind == "image" || source.Kind == "voice" || source.Kind == "audio")
+            else if (source.Kind == "image" || source.Kind == "voice" || source.Kind == "audio" || source.Kind == "video" || source.Kind == "file")
             {
                 if (string.IsNullOrEmpty(source.MediaPath)) throw new VynkException("This attachment is not available.");
                 byte[] bytes = await VynkService.DownloadMediaAsync("media", source.MediaPath);
                 if (bytes == null || bytes.Length == 0) throw new VynkException("This attachment is not available.");
                 string name = string.IsNullOrEmpty(source.MediaName) ? "" : Format.SanitizeFileName(source.MediaName);
-                if (name.Length == 0) name = source.Kind == "image" ? "photo.jpg" : "voice.m4a";
+                if (name.Length == 0)
+                {
+                    if (source.Kind == "image") name = "photo.jpg";
+                    else if (source.Kind == "video") name = "video.mp4";
+                    else if (source.Kind == "file") name = "document.bin";
+                    else name = "voice.m4a";
+                }
                 string mime = string.IsNullOrEmpty(source.MediaMime) ? "application/octet-stream" : source.MediaMime;
                 string mediaPath = targetConvId + "/" + clientUuid + "/" + name;
                 // Media can only be read from the folder of a chat the user belongs to, so the

@@ -160,14 +160,51 @@ namespace Vynk.Windows.Services
         /// <summary>Creates a photo status. The photo must already be uploaded to the statuses bucket.</summary>
         public static async Task<JsonObject> CreatePhotoStatusAsync(string mediaPath, string mime, string caption)
         {
+            return await CreatePhotoStatusAsync(mediaPath, mime, caption, "contacts", null);
+        }
+
+        public static async Task<JsonObject> CreatePhotoStatusAsync(string mediaPath, string mime, string caption, string privacy, IEnumerable<string> audienceIds)
+        {
             JsonObject a = new JsonObject();
             a["p_kind"] = JsonValue.CreateStringValue("image");
             a["p_media_path"] = JsonValue.CreateStringValue(mediaPath);
             a["p_media_mime"] = JsonValue.CreateStringValue(mime);
             a["p_background"] = JsonValue.CreateStringValue("#176BFF");
-            a["p_privacy"] = JsonValue.CreateStringValue("contacts");
+            AddStatusPrivacy(a, privacy, audienceIds);
             if (!string.IsNullOrEmpty(caption)) a["p_caption"] = JsonValue.CreateStringValue(caption);
             return await RpcObjectAsync("create_status", a);
+        }
+
+        /// <summary>Creates a video status. The video must already be uploaded to the statuses bucket.</summary>
+        public static async Task<JsonObject> CreateVideoStatusAsync(string mediaPath, string mime, string caption, string thumbPath, string privacy, IEnumerable<string> audienceIds)
+        {
+            JsonObject a = new JsonObject();
+            a["p_kind"] = JsonValue.CreateStringValue("video");
+            a["p_media_path"] = JsonValue.CreateStringValue(mediaPath);
+            a["p_media_mime"] = JsonValue.CreateStringValue(mime);
+            if (!string.IsNullOrEmpty(thumbPath)) a["p_thumb_path"] = JsonValue.CreateStringValue(thumbPath);
+            a["p_background"] = JsonValue.CreateStringValue("#176BFF");
+            AddStatusPrivacy(a, privacy, audienceIds);
+            if (!string.IsNullOrEmpty(caption)) a["p_caption"] = JsonValue.CreateStringValue(caption);
+            return await RpcObjectAsync("create_status", a);
+        }
+
+        private static void AddStatusPrivacy(JsonObject a, string privacy, IEnumerable<string> audienceIds)
+        {
+            string priv = privacy == "selected" || privacy == "excluded" ? privacy : "contacts";
+            a["p_privacy"] = JsonValue.CreateStringValue(priv);
+            if (priv != "contacts")
+            {
+                JsonArray ids = new JsonArray();
+                if (audienceIds != null)
+                {
+                    foreach (string id in audienceIds)
+                    {
+                        if (!string.IsNullOrEmpty(id)) ids.Add(JsonValue.CreateStringValue(id));
+                    }
+                }
+                a["p_audience"] = ids;
+            }
         }
 
         public static async Task<byte[]> DownloadMediaAsync(string bucket, string path)
@@ -217,9 +254,16 @@ namespace Vynk.Windows.Services
 
         public static async Task SetContactAsync(string contactId, bool add)
         {
+            await SetContactAsync(contactId, add, null);
+        }
+
+        /// <summary>Adds or removes a contact and optionally sets the favorite flag.</summary>
+        public static async Task SetContactAsync(string contactId, bool add, bool? favorite)
+        {
             JsonObject a = new JsonObject();
             a["p_contact"] = JsonValue.CreateStringValue(contactId);
             a["p_add"] = JsonValue.CreateBooleanValue(add);
+            if (favorite.HasValue) a["p_favorite"] = JsonValue.CreateBooleanValue(favorite.Value);
             await RpcVoidAsync("set_contact", a);
         }
 
@@ -286,12 +330,115 @@ namespace Vynk.Windows.Services
 
         public static async Task<JsonObject> CreateTextStatusAsync(string body, string backgroundHex)
         {
+            return await CreateTextStatusAsync(body, backgroundHex, "contacts", null);
+        }
+
+        public static async Task<JsonObject> CreateTextStatusAsync(string body, string backgroundHex, string privacy, IEnumerable<string> audienceIds)
+        {
             JsonObject a = new JsonObject();
             a["p_kind"] = JsonValue.CreateStringValue("text");
             a["p_body"] = JsonValue.CreateStringValue(body);
             a["p_background"] = JsonValue.CreateStringValue(string.IsNullOrEmpty(backgroundHex) ? "#176BFF" : backgroundHex);
-            a["p_privacy"] = JsonValue.CreateStringValue("contacts");
+            AddStatusPrivacy(a, privacy, audienceIds);
             return await RpcObjectAsync("create_status", a);
+        }
+
+        /// <summary>Lists the viewers of one of my statuses, newest first.</summary>
+        public static async Task<JsonArray> GetStatusViewersAsync(string statusId)
+        {
+            ApiResponse r = await SupabaseClient.SendAsync(HttpMethod.Get,
+                "/rest/v1/status_views?select=viewer_id&status_id=eq." + Uri.EscapeDataString(statusId ?? "") + "&order=viewed_at.desc", null, true);
+            return ArrayOf(r);
+        }
+
+        /// <summary>Saves my privacy settings without touching name, bio or avatar.</summary>
+        public static async Task<JsonObject> UpdatePrivacyAsync(string lastSeen, string online, string profile, bool readReceipts)
+        {
+            JsonObject a = new JsonObject();
+            a["p_privacy_last_seen"] = JsonValue.CreateStringValue(lastSeen ?? "contacts");
+            a["p_privacy_online"] = JsonValue.CreateStringValue(online ?? "contacts");
+            a["p_privacy_profile"] = JsonValue.CreateStringValue(profile ?? "contacts");
+            a["p_privacy_read_receipts"] = JsonValue.CreateBooleanValue(readReceipts);
+            return await RpcObjectAsync("update_my_profile", a);
+        }
+
+        // ---------------------------------------------------------------
+        // Conversation actions, groups, contacts, blocks, reports
+        // ---------------------------------------------------------------
+
+        public static async Task SetConversationFlagsAsync(string conversationId, bool? muted, bool? pinned, bool? archived, bool? markedUnread)
+        {
+            JsonObject a = new JsonObject();
+            a["p_conversation"] = JsonValue.CreateStringValue(conversationId);
+            if (muted.HasValue) a["p_muted"] = JsonValue.CreateBooleanValue(muted.Value);
+            if (pinned.HasValue) a["p_pinned"] = JsonValue.CreateBooleanValue(pinned.Value);
+            if (archived.HasValue) a["p_archived"] = JsonValue.CreateBooleanValue(archived.Value);
+            if (markedUnread.HasValue) a["p_marked_unread"] = JsonValue.CreateBooleanValue(markedUnread.Value);
+            await RpcVoidAsync("set_conversation_flags", a);
+        }
+
+        public static async Task<JsonArray> GetConversationMembersAsync(string conversationId)
+        {
+            JsonObject a = new JsonObject();
+            a["p_conversation"] = JsonValue.CreateStringValue(conversationId);
+            return await RpcArrayAsync("get_conversation_members", a);
+        }
+
+        public static async Task AddGroupMemberAsync(string conversationId, string userId)
+        {
+            JsonObject a = new JsonObject();
+            a["p_conversation"] = JsonValue.CreateStringValue(conversationId);
+            a["p_user"] = JsonValue.CreateStringValue(userId);
+            await RpcVoidAsync("add_group_member", a);
+        }
+
+        public static async Task RemoveGroupMemberAsync(string conversationId, string userId)
+        {
+            JsonObject a = new JsonObject();
+            a["p_conversation"] = JsonValue.CreateStringValue(conversationId);
+            a["p_user"] = JsonValue.CreateStringValue(userId);
+            await RpcVoidAsync("remove_group_member", a);
+        }
+
+        public static async Task SetGroupAdminAsync(string conversationId, string userId, bool isAdmin)
+        {
+            JsonObject a = new JsonObject();
+            a["p_conversation"] = JsonValue.CreateStringValue(conversationId);
+            a["p_user"] = JsonValue.CreateStringValue(userId);
+            a["p_is_admin"] = JsonValue.CreateBooleanValue(isAdmin);
+            await RpcVoidAsync("set_group_admin", a);
+        }
+
+        public static async Task UpdateGroupInfoAsync(string conversationId, string name, string description, string avatarPath)
+        {
+            JsonObject a = new JsonObject();
+            a["p_conversation"] = JsonValue.CreateStringValue(conversationId);
+            if (name != null) a["p_name"] = JsonValue.CreateStringValue(name);
+            if (description != null) a["p_description"] = JsonValue.CreateStringValue(description);
+            if (avatarPath != null) a["p_avatar_url"] = JsonValue.CreateStringValue(avatarPath);
+            await RpcVoidAsync("update_group_info", a);
+        }
+
+        public static async Task LeaveGroupAsync(string conversationId)
+        {
+            JsonObject a = new JsonObject();
+            a["p_conversation"] = JsonValue.CreateStringValue(conversationId);
+            await RpcVoidAsync("leave_group", a);
+        }
+
+        public static async Task<JsonArray> ListBlockedUsersAsync()
+        {
+            ApiResponse r = await SupabaseClient.SendAsync(HttpMethod.Post, "/rest/v1/rpc/list_blocked_users", "{}", true);
+            return ArrayOf(r);
+        }
+
+        public static async Task ReportUserAsync(string userId, string category, string details)
+        {
+            JsonObject a = new JsonObject();
+            a["p_reported"] = JsonValue.CreateStringValue(userId);
+            a["p_category"] = JsonValue.CreateStringValue(string.IsNullOrEmpty(category) ? "other" : category);
+            a["p_details"] = JsonValue.CreateStringValue(details ?? "");
+            await RpcVoidAsync("report_user", a);
         }
 
         public static async Task ViewStatusAsync(string statusId)

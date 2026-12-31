@@ -1,0 +1,170 @@
+<Page
+    x:Class="Vynk.Windows.Pages.GroupInfoPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Vynk.Windows.Controls">
+    <Grid Background="{ThemeResource VynkBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="8,8,12,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Style="{StaticResource CircleButtonStyle}" Click="Back_Click" ToolTipService.ToolTip="Back">
+                <FontIcon Glyph="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
+            </Button>
+            <TextBlock Grid.Column="1" Text="group info" FontSize="24" FontWeight="Light" Foreground="{ThemeResource VynkForegroundBrush}"
+                       VerticalAlignment="Center" Margin="10,0,0,0" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="18,14,18,28" MaxWidth="520" HorizontalAlignment="Stretch">
+
+                <!-- Group identity -->
+                <controls:AvatarControl x:Name="Avatar" Size="96" HorizontalAlignment="Center" />
+                <TextBlock x:Name="NameText" FontSize="24" FontWeight="Light" Foreground="{ThemeResource VynkForegroundBrush}"
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,10,0,0" />
+                <TextBlock x:Name="CountText" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}"
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" />
+                <TextBlock x:Name="DescText" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}"
+                           TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,0" />
+
+                <!-- Feedback line -->
+                <TextBlock x:Name="ErrorText" FontSize="13" Foreground="{ThemeResource VynkErrorBrush}" TextWrapping="Wrap"
+                           TextAlignment="Center" Visibility="Collapsed" Margin="0,10,0,0" />
+                <ProgressBar x:Name="Busy" IsIndeterminate="True" Visibility="Collapsed" Margin="0,10,0,0" />
+
+                <!-- Admin actions -->
+                <StackPanel x:Name="AdminButtons" Margin="0,14,0,0" Visibility="Collapsed">
+                    <Button x:Name="PhotoButton" Content="change group photo" Click="ChangePhoto_Click" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" Padding="14,10" />
+                    <Button x:Name="EditButton" Content="edit name and description" Click="EditInfo_Click" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" Padding="14,10" Margin="0,8,0,0" />
+                    <Button x:Name="AddButton" Content="add member" Click="AddMember_Click" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" Padding="14,10" Margin="0,8,0,0" />
+                </StackPanel>
+
+                <!-- Inline edit panel -->
+                <StackPanel x:Name="EditPanel" Margin="0,14,0,0" Visibility="Collapsed"
+                            Background="{ThemeResource VynkPanelBrush}" Padding="12">
+                    <TextBlock Text="group name" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,0,0,4" />
+                    <TextBox x:Name="EditNameBox" MaxLength="60" PlaceholderText="Group name" />
+                    <TextBlock Text="description" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,10,0,4" />
+                    <TextBox x:Name="EditDescBox" MaxLength="300" AcceptsReturn="True" TextWrapping="Wrap" Height="76"
+                             PlaceholderText="What is this group about? (optional)" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                        <Button Content="cancel" Click="CancelEdit_Click" Margin="0,0,8,0" Padding="14,8" />
+                        <Button x:Name="SaveEditButton" Style="{StaticResource AccentButtonStyle}" Content="save" Click="SaveEdit_Click" Padding="16,8" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Add member panel -->
+                <StackPanel x:Name="AddPanel" Margin="0,14,0,0" Visibility="Collapsed"
+                            Background="{ThemeResource VynkPanelBrush}" Padding="12">
+                    <TextBlock Text="find people to add" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,0,0,4" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="AddSearchBox" Grid.Column="0" PlaceholderText="Search by name or @username"
+                                 MaxLength="60" KeyDown="AddSearchBox_KeyDown" />
+                        <Button x:Name="AddSearchButton" Grid.Column="1" Content="search" Click="AddSearch_Click"
+                                Margin="8,0,0,0" Padding="14,8" />
+                    </Grid>
+                    <TextBlock x:Name="AddHintText" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}"
+                               TextWrapping="Wrap" Margin="2,8,0,0" Visibility="Collapsed" />
+                    <ListView x:Name="AddResultsList" IsItemClickEnabled="True" SelectionMode="None"
+                              ItemClick="AddResultsList_ItemClick" ShowsScrollingPlaceholders="False"
+                              ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                              Margin="0,6,0,0">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="4,8" />
+                                <Setter Property="MinHeight" Value="48" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <controls:AvatarControl Grid.Column="0" DisplayName="{Binding Name}" AvatarPath="{Binding AvatarUrl}" Size="40" Margin="0,0,10,0" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}"
+                                                   TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                        <TextBlock Text="{Binding Handle}" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}"
+                                                   TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <Button Content="close" Click="CancelAdd_Click" HorizontalAlignment="Right" Margin="0,8,0,0" Padding="14,8" />
+                </StackPanel>
+
+                <!-- Members -->
+                <TextBlock x:Name="MembersHeader" Text="members" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{ThemeResource VynkSecondaryBrush}" Margin="2,20,0,4" />
+                <TextBlock x:Name="MembersHint" Text="tap a member to make them admin or remove them."
+                           FontSize="12" Foreground="{ThemeResource VynkSubtleBrush}" TextWrapping="Wrap" Margin="2,0,0,4" Visibility="Collapsed" />
+
+                <ListView x:Name="MembersList" IsItemClickEnabled="True" SelectionMode="None"
+                          ItemClick="MembersList_ItemClick" ShowsScrollingPlaceholders="False"
+                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="4,8" />
+                            <Setter Property="MinHeight" Value="52" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <controls:AvatarControl Grid.Column="0" DisplayName="{Binding Name}" AvatarPath="{Binding AvatarUrl}" Size="44" Margin="0,0,12,0" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource VynkForegroundBrush}"
+                                               TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                    <TextBlock Text="{Binding Handle}" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}"
+                                               TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                </StackPanel>
+                                <Border Grid.Column="2" Background="{ThemeResource VynkInputBrush}" VerticalAlignment="Center"
+                                        Padding="8,3" Visibility="{Binding AdminBadgeVisibility}">
+                                    <TextBlock Text="admin" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentBrush}" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <TextBlock x:Name="EmptyMembersText" Text="No members to show yet." FontSize="14"
+                           Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center"
+                           Margin="12,18,12,0" Visibility="Collapsed" />
+
+                <!-- Leave -->
+                <Button x:Name="LeaveButton" Content="leave group" Click="Leave_Click" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" Padding="14,10" Margin="0,26,0,0" />
+                <TextBlock x:Name="LeaveHint" Text="You will stop getting messages from this group." FontSize="12"
+                           Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center"
+                           Margin="0,6,0,0" />
+
+                <TextBlock x:Name="VersionText" FontSize="11" Foreground="{ThemeResource VynkSubtleBrush}"
+                           HorizontalAlignment="Center" Margin="0,24,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

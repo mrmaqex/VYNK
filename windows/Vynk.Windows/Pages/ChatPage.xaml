@@ -16,6 +16,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button Grid.Column="0" Style="{StaticResource CircleButtonStyle}" Click="Back_Click" ToolTipService.ToolTip="Back">
                 <FontIcon Glyph="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
@@ -35,6 +36,9 @@
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Grid>
+            </Button>
+            <Button Grid.Column="2" Style="{StaticResource CircleButtonStyle}" Click="Search_Click" Margin="4,0,0,0" ToolTipService.ToolTip="Search this chat">
+                <FontIcon Glyph="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{ThemeResource VynkForegroundBrush}" />
             </Button>
         </Grid>
 
@@ -105,6 +109,49 @@
                 </ListView.ItemTemplate>
             </ListView>
             <ProgressBar x:Name="TopBusy" IsIndeterminate="True" Visibility="Collapsed" VerticalAlignment="Top" Margin="0,2,0,0" />
+
+            <!-- In-chat search -->
+            <Border x:Name="SearchPanel" Visibility="Collapsed" Background="{ThemeResource VynkBackgroundBrush}" Canvas.ZIndex="15"
+                    BorderBrush="{ThemeResource VynkDividerBrush}" BorderThickness="0,1,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="8,8,8,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="SearchBox" Grid.Column="0" PlaceholderText="Search this chat" TextChanged="SearchBox_TextChanged" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Style="{StaticResource CircleButtonStyle}" Click="SearchClose_Click" Margin="8,0,0,0" ToolTipService.ToolTip="Close search">
+                            <FontIcon Glyph="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
+                        </Button>
+                    </Grid>
+                    <TextBlock x:Name="SearchHint" Grid.Row="1" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="14,6,14,4"
+                               Text="Type a word to find messages in this chat." TextWrapping="Wrap" />
+                    <ListView x:Name="SearchResults" Grid.Row="2" SelectionMode="None" IsItemClickEnabled="True" ItemClick="SearchResults_ItemClick"
+                              ShowsScrollingPlaceholders="False" Margin="0,2,0,0">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="12,8" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentBrush}"
+                                               MaxLines="1" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Snippet}" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}"
+                                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
         </Grid>
 
         <!-- Typing indicator / recording hint -->
@@ -144,8 +191,8 @@
                 <TextBox x:Name="InputBox" Grid.Column="0" PlaceholderText="message" MaxLength="4000" TextWrapping="Wrap"
                          AcceptsReturn="False" KeyDown="Input_KeyDown" TextChanged="Input_TextChanged" GotFocus="Input_GotFocus" MaxHeight="96" VerticalAlignment="Center" />
                 <Button x:Name="PhotoButton" Grid.Column="1" Style="{StaticResource CircleButtonStyle}" Click="Photo_Click" Margin="8,0,0,0"
-                        ToolTipService.ToolTip="Send a photo">
-                    <FontIcon Glyph="&#xE722;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{ThemeResource VynkForegroundBrush}" />
+                        ToolTipService.ToolTip="Attach a photo, video or file">
+                    <FontIcon Glyph="&#xE723;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{ThemeResource VynkForegroundBrush}" />
                 </Button>
                 <Button x:Name="CancelButton" Grid.Column="1" Style="{StaticResource CircleButtonStyle}" Click="CancelRecord_Click" Margin="8,0,0,0"
                         Visibility="Collapsed" ToolTipService.ToolTip="Cancel recording">
@@ -171,6 +218,8 @@
         <!-- Full-screen photo viewer -->
         <Grid x:Name="ImageOverlay" Grid.RowSpan="4" Background="#F2000000" Visibility="Collapsed" Tapped="Overlay_Tapped" Canvas.ZIndex="20">
             <Image x:Name="OverlayImage" Stretch="Uniform" Margin="0,52,0,16" />
+            <MediaElement x:Name="VideoOverlayPlayer" Visibility="Collapsed" AutoPlay="True" AreTransportControlsEnabled="True" Stretch="Uniform"
+                          Margin="0,52,0,16" MediaEnded="VideoOverlay_Ended" MediaFailed="VideoOverlay_Failed" />
             <Button Style="{StaticResource CircleButtonStyle}" Click="OverlayClose_Click" HorizontalAlignment="Right" VerticalAlignment="Top"
                     Margin="0,10,10,0" ToolTipService.ToolTip="Close">
                 <FontIcon Glyph="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" />

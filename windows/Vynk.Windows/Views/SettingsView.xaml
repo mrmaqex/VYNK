@@ -24,9 +24,84 @@
                 <StackPanel>
                     <TextBlock x:Name="SyncText" Text="Not synced yet." FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" TextWrapping="Wrap" />
                     <TextBlock x:Name="SyncErrorText" FontSize="12" Foreground="{ThemeResource VynkErrorBrush}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
-                    <TextBlock Text="Messages update while VYNK is open. There is no background sync on this version." FontSize="12"
-                               Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <TextBlock Text="Messages update while VYNK is open. There is no push service, so new messages do not arrive while the app is closed."
+                               FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                     <Button Content="sync now" Click="SyncNow_Click" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="14,8" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="NOTIFICATIONS" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="0,0,0,6" />
+            <Border Background="{ThemeResource VynkPanelBrush}" CornerRadius="6" Padding="14,10" Margin="0,0,0,18">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="Toast notifications" FontSize="15" Foreground="{ThemeResource VynkForegroundBrush}" />
+                            <TextBlock Text="Show a toast for new messages while VYNK is open" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="ToastsSwitch" Grid.Column="1" Tag="notif_toasts" Toggled="Notif_Toggled" OnContent="" OffContent=""
+                                      MinWidth="0" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </Grid>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="Notification sound" FontSize="15" Foreground="{ThemeResource VynkForegroundBrush}" />
+                            <TextBlock Text="Play a sound for new-message toasts" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="SoundSwitch" Grid.Column="1" Tag="notif_sound" Toggled="Notif_Toggled" OnContent="" OffContent=""
+                                      MinWidth="0" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </Grid>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="Message previews" FontSize="15" Foreground="{ThemeResource VynkForegroundBrush}" />
+                            <TextBlock Text="Show the message text in toasts" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="PreviewSwitch" Grid.Column="1" Tag="notif_preview" Toggled="Notif_Toggled" OnContent="" OffContent=""
+                                      MinWidth="0" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </Grid>
+                    <TextBlock Text="Muted chats never send toasts. Toasts are local to this phone and work only while VYNK is running."
+                               FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="PRIVACY &amp; SECURITY" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="0,0,0,6" />
+            <Button Click="Privacy_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="Privacy" FontSize="15" Foreground="{ThemeResource VynkForegroundBrush}" />
+                    <TextBlock Text="Who can see your last seen, online status, photo and bio, read receipts" FontSize="12"
+                               Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Button>
+            <Button Click="Blocked_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="Blocked accounts" FontSize="15" Foreground="{ThemeResource VynkForegroundBrush}" />
+                    <TextBlock Text="See who you blocked and unblock them" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Button>
+            <Button Click="ChangePassword_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,18">
+                <StackPanel>
+                    <TextBlock Text="Change password" FontSize="15" Foreground="{ThemeResource VynkForegroundBrush}" />
+                    <TextBlock Text="Choose a new password for your account" FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Button>
+
+            <TextBlock Text="STORAGE" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="0,0,0,6" />
+            <Border Background="{ThemeResource VynkPanelBrush}" CornerRadius="6" Padding="14,12" Margin="0,0,0,18">
+                <StackPanel>
+                    <TextBlock Text="Cached media" FontSize="15" Foreground="{ThemeResource VynkForegroundBrush}" />
+                    <TextBlock Text="Photos, videos, voice notes and status media saved on this phone for quick opening. Clearing them frees space; they download again when you open them."
+                               FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <Button x:Name="ClearCacheButton" Content="clear cached media" Click="ClearCache_Click" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="14,8" />
                 </StackPanel>
             </Border>
 
@@ -38,10 +113,10 @@
             <TextBlock Text="ABOUT" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource VynkSecondaryBrush}" Margin="0,0,0,6" />
             <Border Background="{ThemeResource VynkPanelBrush}" CornerRadius="6" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="VYNK 0.1.0 for Windows 10 Mobile" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
-                    <TextBlock Text="Chats, groups, photos, voice notes, 24-hour status updates, profiles and an offline outbox. Uses your phone theme and accent colour."
+                    <TextBlock x:Name="VersionText" Text="VYNK 0.2.0 for Windows 10 Mobile" FontSize="14" Foreground="{ThemeResource VynkForegroundBrush}" />
+                    <TextBlock Text="Chats, groups, photos, videos, documents, voice notes, 24-hour text, photo and video statuses, profiles, group admin tools, muted, pinned and archived chats, drafts, in-chat search, privacy controls and an offline outbox. Uses your phone theme and accent colour."
                                FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                    <TextBlock Text="Not in this version: voice and video calls, in-app video playback and background notifications."
+                    <TextBlock Text="Not in this version: voice and video calls and notifications when the app is closed."
                                FontSize="12" Foreground="{ThemeResource VynkSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                 </StackPanel>
             </Border>

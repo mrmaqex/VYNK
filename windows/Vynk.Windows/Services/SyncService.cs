@@ -33,6 +33,8 @@ namespace Vynk.Windows.Services
         private static bool _syncing;
         private static bool _rerun;
         private static bool _started;
+        private static bool _cacheAttempted;
+        private static bool _networkSyncedOnce;
         private static DateTimeOffset _lastSyncAt = DateTimeOffset.MinValue;
         private static DateTimeOffset _lastHeartbeat = DateTimeOffset.MinValue;
         private static string _lastError;
@@ -64,6 +66,8 @@ namespace Vynk.Windows.Services
         public static void Reset()
         {
             Stop();
+            string oldUserId = null;
+            lock (Gate) { if (_ownProfile != null) oldUserId = _ownProfile.Id; }
             lock (Gate)
             {
                 Conversations.Clear();
@@ -80,7 +84,10 @@ namespace Vynk.Windows.Services
                 _lastSyncAt = DateTimeOffset.MinValue;
                 _lastHeartbeat = DateTimeOffset.MinValue;
                 _lastError = null;
+                _cacheAttempted = false;
+                _networkSyncedOnce = false;
             }
+            if (!string.IsNullOrEmpty(oldUserId)) { var ignore = LocalStore.ClearAsync(oldUserId); }
             Outbox.Reset();
         }
 
@@ -127,10 +134,64 @@ namespace Vynk.Windows.Services
             }
         }
 
+        /// <summary>Loads the on-device history once per start so chats show up offline too.</summary>
+        private static async Task LoadCacheOnceAsync()
+        {
+            if (_cacheAttempted || !AppState.IsLoggedIn) return;
+            _cacheAttempted = true;
+            try
+            {
+                string uid = AppState.Session != null ? AppState.Session.UserId : null;
+                if (string.IsNullOrEmpty(uid)) return;
+                string text = await LocalStore.LoadAsync(uid);
+                if (!string.IsNullOrEmpty(text)) ImportCacheJson(text);
+            }
+            catch
+            {
+            }
+        }
+
+        private static void NotifyNewMessages(Dictionary<string, List<ChatMessage>> fresh)
+        {
+            if (fresh == null || fresh.Count == 0) return;
+            foreach (KeyValuePair<string, List<ChatMessage>> kv in fresh)
+            {
+                Conversation c = GetConversation(kv.Key);
+                if (c == null || c.Muted || kv.Value == null || kv.Value.Count == 0) continue;
+                if (Vynk.Windows.Pages.ChatPage.ActiveConversationId == kv.Key) continue;
+                Conversation captured = c;
+                List<ChatMessage> msgs = kv.Value;
+                try
+                {
+                    CoreDispatcher dispatcher = CoreApplication.MainView.CoreWindow.Dispatcher;
+                    if (dispatcher.HasThreadAccess) Notifications.NotifyIncoming(captured, msgs);
+                    else
+                    {
+                        var ignore = dispatcher.RunAsync(CoreDispatcherPriority.Normal, () => Notifications.NotifyIncoming(captured, msgs));
+                    }
+                }
+                catch
+                {
+                    Notifications.NotifyIncoming(captured, msgs);
+                }
+            }
+        }
+
         private static async Task SyncOnceAsync()
         {
             try
             {
+                await LoadCacheOnceAsync();
+                DateTimeOffset syncStartedAt = DateTimeOffset.UtcNow;
+                Dictionary<string, List<ChatMessage>> newIncoming = new Dictionary<string, List<ChatMessage>>();
+                bool notifyNew;
+                string myId;
+                lock (Gate)
+                {
+                    notifyNew = _networkSyncedOnce;
+                    myId = _ownProfile != null ? _ownProfile.Id : null;
+                }
+                if (string.IsNullOrEmpty(myId) && AppState.Session != null) myId = AppState.Session.UserId;
                 string since = string.IsNullOrEmpty(_cursor) ? "1970-01-01T00:00:00Z" : _cursor;
                 JsonObject args = new JsonObject();
                 args["p_since"] = JsonValue.CreateStringValue(since);
@@ -184,6 +245,21 @@ namespace Vynk.Windows.Services
                         if (v == null || v.ValueType != JsonValueType.Object) continue;
                         ChatMessage m = ChatMessage.FromJson(v.GetObject());
                         if (m == null) continue;
+                        if (notifyNew && !string.IsNullOrEmpty(myId) && m.SenderId != myId && m.Kind != "system" && m.CreatedAt > syncStartedAt.AddSeconds(-90))
+                        {
+                            bool existed;
+                            lock (Gate) { existed = MessagesById.ContainsKey(m.Id); }
+                            if (!existed)
+                            {
+                                List<ChatMessage> list;
+                                if (!newIncoming.TryGetValue(m.ConversationId, out list))
+                                {
+                                    list = new List<ChatMessage>();
+                                    newIncoming[m.ConversationId] = list;
+                                }
+                                list.Add(m);
+                            }
+                        }
                         lock (Gate) { UpsertMessageLocked(m); }
                         if (!string.IsNullOrEmpty(m.SenderId)) needProfiles.Add(m.SenderId);
                     }
@@ -280,14 +356,18 @@ namespace Vynk.Windows.Services
                     catch { }
                 }
 
+                NotifyNewMessages(newIncoming);
+
                 string serverTime = JsonX.Str(root, "server_time");
                 lock (Gate)
                 {
                     if (!string.IsNullOrEmpty(serverTime)) _cursor = serverTime;
                     _initialDone = true;
+                    _networkSyncedOnce = true;
                     _lastSyncAt = DateTimeOffset.UtcNow;
                     _lastError = null;
                 }
+                SaveCacheAsync();
 
                 // The network is working: send messages that are still waiting in the outbox.
                 try
@@ -404,6 +484,272 @@ namespace Vynk.Windows.Services
                     c.LastReadAt = DateTimeOffset.UtcNow;
                 }
             }
+        }
+
+        /// <summary>Conversations the user archived, newest first.</summary>
+        public static List<Conversation> GetArchivedConversations()
+        {
+            List<Conversation> list = new List<Conversation>();
+            foreach (Conversation c in GetConversations())
+            {
+                if (c.Archived) list.Add(c);
+            }
+            return list;
+        }
+
+        /// <summary>Applies mute / pin / archive / mark-unread locally right after the RPC succeeds.</summary>
+        public static void SetFlagsLocal(string conversationId, bool? muted, bool? pinned, bool? archived, bool? markedUnread)
+        {
+            if (string.IsNullOrEmpty(conversationId)) return;
+            lock (Gate)
+            {
+                Conversation c;
+                if (!Conversations.TryGetValue(conversationId, out c)) return;
+                if (muted.HasValue) c.Muted = muted.Value;
+                if (pinned.HasValue) c.Pinned = pinned.Value;
+                if (archived.HasValue) c.Archived = archived.Value;
+                if (markedUnread.HasValue)
+                {
+                    c.MarkedUnread = markedUnread.Value;
+                    if (markedUnread.Value && c.UnreadCount < 1) c.UnreadCount = 1;
+                }
+            }
+            SaveCacheAsync();
+        }
+
+        public static void RemoveConversationLocal(string conversationId)
+        {
+            if (string.IsNullOrEmpty(conversationId)) return;
+            lock (Gate)
+            {
+                Conversations.Remove(conversationId);
+                Dictionary<string, ChatMessage> map;
+                if (MessagesByConv.TryGetValue(conversationId, out map))
+                {
+                    foreach (string key in new List<string>(map.Keys)) MessagesById.Remove(key);
+                    MessagesByConv.Remove(conversationId);
+                }
+            }
+            SaveCacheAsync();
+        }
+
+        public static void UpdateGroupLocal(string conversationId, string name, string description, string avatarUrl)
+        {
+            if (string.IsNullOrEmpty(conversationId)) return;
+            lock (Gate)
+            {
+                Conversation c;
+                if (!Conversations.TryGetValue(conversationId, out c)) return;
+                if (name != null) c.Name = name;
+                if (description != null) c.Description = description;
+                if (avatarUrl != null) c.AvatarUrl = avatarUrl;
+            }
+            SaveCacheAsync();
+        }
+
+        public static bool IsFavorite(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            lock (Gate)
+            {
+                bool fav;
+                return Contacts.TryGetValue(id, out fav) && fav;
+            }
+        }
+
+        public static void SetFavoriteLocal(string id, bool favorite)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            lock (Gate)
+            {
+                if (Contacts.ContainsKey(id)) Contacts[id] = favorite;
+                Profile p;
+                if (Profiles.TryGetValue(id, out p)) p.IsFavorite = favorite;
+            }
+        }
+
+        public static List<string> GetBlockedIds()
+        {
+            lock (Gate) { return new List<string>(Blocked); }
+        }
+
+        /// <summary>Replaces the own profile after Edit Profile or Privacy changes.</summary>
+        public static void ApplyOwnProfile(Profile fresh)
+        {
+            if (fresh == null || string.IsNullOrEmpty(fresh.Id)) return;
+            fresh.IsSelf = true;
+            lock (Gate)
+            {
+                Profile old = _ownProfile;
+                if (old != null)
+                {
+                    if (string.IsNullOrEmpty(fresh.Username)) fresh.Username = old.Username;
+                    if (fresh.PrivacyLastSeen == null) fresh.PrivacyLastSeen = old.PrivacyLastSeen;
+                    if (fresh.PrivacyOnline == null) fresh.PrivacyOnline = old.PrivacyOnline;
+                    if (fresh.PrivacyProfile == null) fresh.PrivacyProfile = old.PrivacyProfile;
+                    if (!fresh.PrivacyReadReceipts.HasValue) fresh.PrivacyReadReceipts = old.PrivacyReadReceipts;
+                }
+                _ownProfile = fresh;
+                Profiles[fresh.Id] = fresh;
+            }
+            SaveCacheAsync();
+        }
+
+        // ------------------------------------------------------------------
+        // On-device history cache
+        // ------------------------------------------------------------------
+
+        /// <summary>Serialises conversations, the newest 200 messages per chat, profiles, contacts and blocks.</summary>
+        public static string ExportCacheJson()
+        {
+            lock (Gate)
+            {
+                JsonObject root = new JsonObject();
+                root["saved_at"] = JsonValue.CreateStringValue(JsonX.Iso(DateTimeOffset.UtcNow));
+                if (!string.IsNullOrEmpty(_cursor)) root["cursor"] = JsonValue.CreateStringValue(_cursor);
+                if (_ownProfile != null) root["profile"] = _ownProfile.ToJson();
+
+                JsonArray profiles = new JsonArray();
+                HashSet<string> seenProfiles = new HashSet<string>();
+                if (_ownProfile != null) { profiles.Add(_ownProfile.ToJson()); seenProfiles.Add(_ownProfile.Id); }
+                foreach (Profile p in Profiles.Values)
+                {
+                    if (p == null || string.IsNullOrEmpty(p.Id) || !seenProfiles.Add(p.Id)) continue;
+                    profiles.Add(p.ToJson());
+                }
+                root["profiles"] = profiles;
+
+                JsonArray contacts = new JsonArray();
+                foreach (KeyValuePair<string, bool> kv in Contacts)
+                {
+                    JsonObject co = new JsonObject();
+                    co["contact_id"] = JsonValue.CreateStringValue(kv.Key);
+                    co["favorite"] = JsonValue.CreateBooleanValue(kv.Value);
+                    contacts.Add(co);
+                }
+                root["contacts"] = contacts;
+
+                JsonArray blocks = new JsonArray();
+                foreach (string id in Blocked) blocks.Add(JsonValue.CreateStringValue(id));
+                root["blocks"] = blocks;
+
+                JsonArray convs = new JsonArray();
+                foreach (Conversation c in Conversations.Values) convs.Add(c.ToJson());
+                root["conversations"] = convs;
+
+                JsonArray msgs = new JsonArray();
+                foreach (KeyValuePair<string, Dictionary<string, ChatMessage>> kv in MessagesByConv)
+                {
+                    List<ChatMessage> list = new List<ChatMessage>(kv.Value.Values);
+                    list.Sort((a, b) => a.CreatedAt.CompareTo(b.CreatedAt));
+                    int start = list.Count > 200 ? list.Count - 200 : 0;
+                    for (int i = start; i < list.Count; i++) msgs.Add(list[i].ToJson());
+                }
+                root["messages"] = msgs;
+                return root.Stringify();
+            }
+        }
+
+        /// <summary>Fills the in-memory store from cached JSON. Cached rows never fire notifications.</summary>
+        public static void ImportCacheJson(string text)
+        {
+            try
+            {
+                JsonObject root = JsonX.ParseObject(text);
+                if (root == null) return;
+                lock (Gate)
+                {
+                    Profile own = Profile.FromJson(JsonX.Obj(root, "profile"));
+                    if (own != null)
+                    {
+                        own.IsSelf = true;
+                        _ownProfile = own;
+                        Profiles[own.Id] = own;
+                    }
+                    JsonArray profiles = JsonX.Arr(root, "profiles");
+                    if (profiles != null)
+                    {
+                        foreach (IJsonValue v in profiles)
+                        {
+                            if (v == null || v.ValueType != JsonValueType.Object) continue;
+                            Profile p = Profile.FromJson(v.GetObject());
+                            if (p != null) Profiles[p.Id] = p;
+                        }
+                    }
+                    JsonArray contacts = JsonX.Arr(root, "contacts");
+                    if (contacts != null)
+                    {
+                        foreach (IJsonValue v in contacts)
+                        {
+                            if (v == null || v.ValueType != JsonValueType.Object) continue;
+                            JsonObject o = v.GetObject();
+                            string cid = JsonX.Str(o, "contact_id");
+                            if (string.IsNullOrEmpty(cid)) continue;
+                            Contacts[cid] = JsonX.Bool(o, "favorite", false);
+                        }
+                    }
+                    JsonArray blocks = JsonX.Arr(root, "blocks");
+                    if (blocks != null)
+                    {
+                        foreach (IJsonValue v in blocks)
+                        {
+                            if (v == null || v.ValueType != JsonValueType.String) continue;
+                            try
+                            {
+                                string id = v.GetString();
+                                if (!string.IsNullOrEmpty(id)) Blocked.Add(id);
+                            }
+                            catch { }
+                        }
+                    }
+                    JsonArray convs = JsonX.Arr(root, "conversations");
+                    if (convs != null)
+                    {
+                        foreach (IJsonValue v in convs)
+                        {
+                            if (v == null || v.ValueType != JsonValueType.Object) continue;
+                            Conversation c = Conversation.FromJson(v.GetObject());
+                            if (c != null) Conversations[c.Id] = c;
+                        }
+                    }
+                    JsonArray msgs = JsonX.Arr(root, "messages");
+                    if (msgs != null)
+                    {
+                        foreach (IJsonValue v in msgs)
+                        {
+                            if (v == null || v.ValueType != JsonValueType.Object) continue;
+                            ChatMessage m = ChatMessage.FromJson(v.GetObject());
+                            if (m != null) UpsertMessageLocked(m);
+                        }
+                    }
+                    string cursor = JsonX.Str(root, "cursor");
+                    if (!string.IsNullOrEmpty(cursor)) _cursor = cursor;
+                    _initialDone = true;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static async Task SaveCacheSafeAsync()
+        {
+            try
+            {
+                string json = ExportCacheJson();
+                string uid = null;
+                lock (Gate) { if (_ownProfile != null) uid = _ownProfile.Id; }
+                if (string.IsNullOrEmpty(uid) && AppState.Session != null) uid = AppState.Session.UserId;
+                if (!string.IsNullOrEmpty(uid) && !string.IsNullOrEmpty(json)) await LocalStore.SaveAsync(uid, json);
+            }
+            catch
+            {
+            }
+        }
+
+        public static void SaveCacheAsync()
+        {
+            var ignore = SaveCacheSafeAsync();
         }
 
         public static List<ChatMessage> GetMessages(string conversationId)
@@ -604,6 +950,7 @@ namespace Vynk.Windows.Services
             {
                 var ignore = EnsureProfilesAsync(senders);
             }
+            if (added.Count > 0) SaveCacheAsync();
             return added;
         }
     }

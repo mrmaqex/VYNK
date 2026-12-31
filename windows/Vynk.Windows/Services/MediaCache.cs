@@ -100,5 +100,20 @@ namespace Vynk.Windows.Services
         {
             _cacheFolder = await ApplicationData.Current.LocalFolder.CreateFolderAsync("cache", CreationCollisionOption.OpenIfExists);
         }
+
+        /// <summary>Deletes all downloaded photos, voice notes and status media from the device.</summary>
+        public static async Task ClearAsync()
+        {
+            lock (ImageCache) { ImageCache.Clear(); }
+            try
+            {
+                StorageFolder folder = await ApplicationData.Current.LocalFolder.CreateFolderAsync("cache", CreationCollisionOption.OpenIfExists);
+                await folder.DeleteAsync(StorageDeleteOption.PermanentDelete);
+            }
+            catch
+            {
+            }
+            _cacheFolder = null;
+        }
     }
 }
