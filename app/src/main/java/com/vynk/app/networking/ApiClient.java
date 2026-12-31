@@ -64,7 +64,7 @@ public final class ApiClient {
             conn.setInstanceFollowRedirects(false);
             conn.setRequestProperty("apikey", SupabaseConfig.anonKey());
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("X-Client-Info", "vynk-android/0.1.0");
+            conn.setRequestProperty("X-Client-Info", "vynk-android/0.2.0");
             if (auth) {
                 String token = AuthManager.get().tokenForRequest();
                 if (token != null && token.length() > 0) {

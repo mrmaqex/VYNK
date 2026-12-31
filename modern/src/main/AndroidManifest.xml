@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- VYNK Modern: Android 6.0 (API 23) to Android 17 (API 37). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <application
+        android:name=".VynkApp"
+        android:allowBackup="false"
+        android:icon="@drawable/ic_launcher"
+        android:label="VYNK Modern"
+        android:theme="@style/Theme.Vynk"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".SplashActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Vynk">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".auth.LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".auth.RegisterActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".auth.ForgotPasswordActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Messaging -->
+        <activity
+            android:name=".messaging.ChatActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".messaging.ArchivedActivity" android:exported="false" />
+        <activity
+            android:name=".messaging.NewChatActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".messaging.ForwardActivity" android:exported="false" />
+
+        <!-- Groups -->
+        <activity
+            android:name=".groups.NewGroupActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".groups.AddMemberActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".groups.GroupInfoActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Profiles and contacts -->
+        <activity android:name=".profiles.ProfileActivity" android:exported="false" />
+        <activity
+            android:name=".profiles.EditProfileActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".contacts.PhoneSyncActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Status -->
+        <activity
+            android:name=".status.StatusComposeActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".status.StatusViewerActivity" android:exported="false" />
+        <activity android:name=".status.StatusAudienceActivity" android:exported="false" />
+
+        <!-- Media -->
+        <activity android:name=".media.ImageViewerActivity" android:exported="false" />
+        <activity android:name=".media.VideoPlayerActivity" android:exported="false" />
+
+        <!-- Settings -->
+        <activity android:name=".settings.AppearanceActivity" android:exported="false" />
+        <activity android:name=".settings.NotificationsActivity" android:exported="false" />
+        <activity android:name=".settings.PrivacyActivity" android:exported="false" />
+        <activity android:name=".settings.BlockedActivity" android:exported="false" />
+        <activity android:name=".settings.StorageActivity" android:exported="false" />
+        <activity
+            android:name=".settings.ChangePasswordActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".settings.AboutActivity" android:exported="false" />
+
+        <!-- Downloaded attachments are shared with other apps through a content:// URI. -->
+        <provider
+            android:name=".media.LocalFileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <!-- Background sync: foreground service while the app is running, JobScheduler as fallback. -->
+        <service
+            android:name=".notifications.SyncService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
+            android:name=".notifications.SyncJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name=".notifications.SyncAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".notifications.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

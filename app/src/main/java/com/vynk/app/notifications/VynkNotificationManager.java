@@ -11,11 +11,17 @@ import com.vynk.app.MainActivity;
 import com.vynk.app.R;
 import com.vynk.app.messaging.ChatActivity;
 import com.vynk.app.messaging.Conversation;
-import com.vynk.app.messaging.Message;
 import com.vynk.app.util.Prefs;
 
-/** Local notifications without Google Play Services (API 8 compatible). */
+/**
+ * Local notifications without Google Play Services (API 8 compatible).
+ *
+ * Android 8+ needs notification channels. The sound and vibration toggles from Settings pick a
+ * channel, because Android 8+ ignores Notification.setDefaults() once a channel exists.
+ */
 public final class VynkNotificationManager {
+    private static final String CHANNEL_ID = "vynk_messages";
+    public static final String SYNC_CHANNEL_ID = "vynk_sync";
 
     private VynkNotificationManager() {
     }
@@ -30,6 +36,60 @@ public final class VynkNotificationManager {
         return (NotificationManager) c.getApplicationContext().getSystemService(Context.NOTIFICATION_SERVICE);
     }
 
+    private static String channelId(boolean sound, boolean vibrate) {
+        if (sound && vibrate) return "vynk_messages_sv";
+        if (sound) return "vynk_messages_s";
+        if (vibrate) return "vynk_messages_v";
+        return "vynk_messages_n";
+    }
+
+    private static String channelName(boolean sound, boolean vibrate) {
+        if (sound && vibrate) return "Messages (sound and vibration)";
+        if (sound) return "Messages (sound)";
+        if (vibrate) return "Messages (vibration only)";
+        return "Messages (silent)";
+    }
+
+    /** Creates one of the message channels on Android 8+ so realme UI and other new systems show it. */
+    private static void ensureChannel(Context c, String id, String name, boolean sound, boolean vibrate) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try {
+            NotificationManager m = nm(c);
+            if (m == null || m.getNotificationChannel(id) != null) return;
+            android.app.NotificationChannel ch = new android.app.NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("New message notifications");
+            if (!sound) ch.setSound(null, null);
+            ch.enableVibration(vibrate);
+            if (vibrate) ch.setVibrationPattern(new long[]{0, 350, 200, 350});
+            ch.setShowBadge(true);
+            m.createNotificationChannel(ch);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static String channelFor(Context c, boolean sound, boolean vibrate) {
+        String id = channelId(sound, vibrate);
+        ensureChannel(c, id, channelName(sound, vibrate), sound, vibrate);
+        return id;
+    }
+
+    /** Low-importance channel for the ongoing "VYNK is on" sync notification (no sound, no badge). */
+    public static void ensureSyncChannel(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try {
+            NotificationManager m = nm(c);
+            if (m == null || m.getNotificationChannel(SYNC_CHANNEL_ID) != null) return;
+            android.app.NotificationChannel ch = new android.app.NotificationChannel(
+                    SYNC_CHANNEL_ID, "Background sync", NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription("Keeps VYNK connected so new messages arrive quickly.");
+            ch.setSound(null, null);
+            ch.enableVibration(false);
+            ch.setShowBadge(false);
+            m.createNotificationChannel(ch);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static Notification build(Context c, String title, String text, int iconRes, boolean sound,
                                       boolean vibrate, PendingIntent pi, boolean ongoing, boolean vibrateOnly) {
         long when = System.currentTimeMillis();
@@ -42,13 +102,17 @@ public final class VynkNotificationManager {
                     .setWhen(when)
                     .setAutoCancel(!ongoing)
                     .setOngoing(ongoing);
+            if (Build.VERSION.SDK_INT >= 26) {
+                b.setChannelId(channelFor(c, sound, vibrate));
+            } else {
+                int defaults = 0;
+                if (sound) defaults |= Notification.DEFAULT_SOUND;
+                if (vibrate) defaults |= Notification.DEFAULT_VIBRATE;
+                b.setDefaults(defaults);
+            }
             if (Build.VERSION.SDK_INT >= 16) {
                 b.setPriority(ongoing ? Notification.PRIORITY_MAX : Notification.PRIORITY_HIGH);
             }
-            int defaults = 0;
-            if (sound) defaults |= Notification.DEFAULT_SOUND;
-            if (vibrate) defaults |= Notification.DEFAULT_VIBRATE;
-            b.setDefaults(defaults);
             if (Build.VERSION.SDK_INT >= 16) return b.build();
             return b.getNotification();
         }
@@ -72,6 +136,27 @@ public final class VynkNotificationManager {
         }
     }
 
+    /** Ongoing notification for the modern app's foreground sync service (Android 8+). */
+    public static Notification buildSyncNotification(Context c) {
+        ensureSyncChannel(c);
+        Intent i = new Intent(c, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(c, 904, i, piFlags());
+        if (Build.VERSION.SDK_INT >= 26) {
+            Notification.Builder b = new Notification.Builder(c)
+                    .setSmallIcon(R.drawable.ic_tab_chats)
+                    .setContentTitle("VYNK is on")
+                    .setContentText("Getting new messages while VYNK runs.")
+                    .setContentIntent(pi)
+                    .setOngoing(true)
+                    .setShowWhen(false)
+                    .setChannelId(SYNC_CHANNEL_ID);
+            return b.build();
+        }
+        return build(c, "VYNK is on", "Getting new messages while VYNK runs.", R.drawable.ic_tab_chats,
+                false, false, pi, true, false);
+    }
+
     /** New message notification for one conversation (respects sound/vibration/preview settings). */
     public static void notifyMessage(Context c, Conversation conv, String title, String text, String smallText) {
         if (conv == null) return;
@@ -82,15 +167,10 @@ public final class VynkNotificationManager {
         PendingIntent pi = PendingIntent.getActivity(c, 100 + (conv.id.hashCode() & 0xFFFF), i, piFlags());
         String shownText = preview ? text : "New message";
         Notification n = build(c, title, shownText, R.drawable.ic_tab_chats, Prefs.notifSound(c), Prefs.notifVibrate(c), pi, false, false);
-        if (smallText != null && Build.VERSION.SDK_INT >= 11) {
-            try {
-                // ticker text is only used on very old devices; title + text is enough here
-            } catch (Throwable ignored) {
-            }
-        }
         int id = 1000 + (conv.id.hashCode() & 0x7FFF);
         try {
-            nm(c).notify(id, n);
+            NotificationManager m = nm(c);
+            if (m != null) m.notify(id, n);
         } catch (Throwable ignored) {
         }
     }
@@ -98,14 +178,18 @@ public final class VynkNotificationManager {
     public static void cancelConversation(Context c, String convId) {
         if (convId == null) return;
         try {
-            nm(c).cancel(1000 + (convId.hashCode() & 0x7FFF));
+            NotificationManager m = nm(c);
+            if (m != null) m.cancel(1000 + (convId.hashCode() & 0x7FFF));
         } catch (Throwable ignored) {
         }
     }
 
     public static void cancelAllMessages(Context c) {
         try {
-            nm(c).cancelAll();
+            NotificationManager m = nm(c);
+            if (m == null) return;
+            // Keep the foreground sync notification; cancel only the message notifications.
+            m.cancelAll();
         } catch (Throwable ignored) {
         }
     }
@@ -116,7 +200,8 @@ public final class VynkNotificationManager {
         PendingIntent pi = PendingIntent.getActivity(c, 903, i, piFlags());
         Notification n = build(c, title, text, R.drawable.ic_tab_chats, Prefs.notifSound(c), Prefs.notifVibrate(c), pi, false, false);
         try {
-            nm(c).notify(9500, n);
+            NotificationManager m = nm(c);
+            if (m != null) m.notify(9500, n);
         } catch (Throwable ignored) {
         }
     }

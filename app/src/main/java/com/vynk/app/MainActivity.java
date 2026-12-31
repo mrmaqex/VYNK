@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -35,6 +37,8 @@ import com.vynk.app.database.VynkDatabase;
 /** Home screen: Chats, Contacts, Status and Settings tabs with a bottom bar. */
 public class MainActivity extends BaseActivity implements SyncManager.Listener {
     public static final String EXTRA_TAB = "tab";
+    private static final int REQ_NOTIF_PERMISSION = 81;
+    private boolean askedNotifPermission = false;
     private static final int[] TAB_ICONS = {
             R.drawable.ic_tab_chats, R.drawable.ic_tab_contacts, R.drawable.ic_tab_status, R.drawable.ic_tab_settings
     };
@@ -217,9 +221,17 @@ public class MainActivity extends BaseActivity implements SyncManager.Listener {
                     onSessionEnded();
                 }
             };
-            registerReceiver(sessionReceiver, new IntentFilter(AuthManager.ACTION_SESSION_EXPIRED));
+            IntentFilter sessionFilter = new IntentFilter(AuthManager.ACTION_SESSION_EXPIRED);
+            if (Build.VERSION.SDK_INT >= 33) {
+                // RECEIVER_NOT_EXPORTED (4): this is an app-private broadcast. Android 14+ throws
+                // SecurityException when the flag is missing for apps that target API 34 or newer.
+                registerReceiver(sessionReceiver, sessionFilter, 4);
+            } else {
+                registerReceiver(sessionReceiver, sessionFilter);
+            }
         }
         if (AuthManager.get().isLoggedIn()) {
+            requestNotifPermission();
             SyncService.start(this);
             SyncManager.kick(this);
         }
@@ -238,6 +250,18 @@ public class MainActivity extends BaseActivity implements SyncManager.Listener {
             sessionReceiver = null;
         }
         super.onStop();
+    }
+
+    /** Android 13+ needs the runtime notification permission before message notifications can show. */
+    private void requestNotifPermission() {
+        if (Build.VERSION.SDK_INT < 33 || askedNotifPermission) return;
+        askedNotifPermission = true;
+        try {
+            if (checkCallingOrSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIF_PERMISSION);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private void onSessionEnded() {
@@ -269,5 +293,6 @@ public class MainActivity extends BaseActivity implements SyncManager.Listener {
         VynkDatabase.db(app).delete("kv", null, null);
         VynkNotificationManager.cancelAllMessages(app);
         Prefs.settings(app).edit().remove("last_sync").commit();
+        Prefs.clearDrafts(app);
     }
 }

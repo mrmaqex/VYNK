@@ -1,8 +1,10 @@
 package com.vynk.app.ui;
 
 import android.app.Activity;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.Toast;
 
 import com.vynk.app.R;
@@ -29,6 +31,7 @@ public abstract class BaseActivity extends Activity {
             ((android.view.ViewGroup) content).getChildAt(0).setBackgroundColor(colors.bg);
         }
         themeRoot(content);
+        applyEdgeToEdgeInsets();
         onThemedContentView();
     }
 
@@ -36,7 +39,30 @@ public abstract class BaseActivity extends Activity {
     public void setContentView(View view) {
         super.setContentView(view);
         themeRoot(view);
+        applyEdgeToEdgeInsets();
         onThemedContentView();
+    }
+
+    /**
+     * Android 15 (API 35) and newer draw every app edge-to-edge behind the status bar, navigation
+     * bar and keyboard. On those versions the content gets padding for the system bars and the
+     * keyboard so headers, bottom tabs and the chat input are never covered. Android 10 - 14 keep
+     * the normal layout.
+     */
+    private void applyEdgeToEdgeInsets() {
+        if (Build.VERSION.SDK_INT < 35 || colors == null) return;
+        final View content = findViewById(android.R.id.content);
+        if (content == null) return;
+        content.setBackgroundColor(colors.bg);
+        content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime));
+                return WindowInsets.CONSUMED;
+            }
+        });
+        content.requestApplyInsets();
     }
 
     protected void themeRoot(View root) {

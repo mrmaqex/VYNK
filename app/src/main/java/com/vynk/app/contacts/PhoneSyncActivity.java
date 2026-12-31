@@ -1,6 +1,9 @@
 package com.vynk.app.contacts;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.ContactsContract;
 import android.view.Gravity;
@@ -34,6 +37,7 @@ import java.util.Set;
  * hashes are sent to the backend, which matches users who saved their own number.
  */
 public class PhoneSyncActivity extends ShellActivity {
+    private static final int REQ_CONTACTS = 72;
     private EditText etPhone;
     private TextView status;
     private UserListAdapter adapter;
@@ -145,7 +149,11 @@ public class PhoneSyncActivity extends ShellActivity {
 
     private void findFriends() {
         if (!hasContactsPermission()) {
-            showBanner("Allow contacts permission for Vynk in Android Settings, then try again.", true);
+            if (Build.VERSION.SDK_INT >= 23) {
+                requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, REQ_CONTACTS);
+            } else {
+                showBanner("Allow contacts permission for Vynk in Android Settings, then try again.", true);
+            }
             return;
         }
         showBanner("Reading phone contacts…", false);
@@ -217,6 +225,17 @@ public class PhoneSyncActivity extends ShellActivity {
             return checkCallingOrSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
         } catch (Throwable t) {
             return true;
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == REQ_CONTACTS) {
+            if (grantResults != null && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                findFriends();
+            } else {
+                showBanner("Allow contacts permission for Vynk in Android Settings, then try again.", true);
+            }
         }
     }
 }

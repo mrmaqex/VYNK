@@ -14,10 +14,12 @@ android {
         applicationId "com.vynk.app"
         minSdkVersion 8
         targetSdkVersion 22
-        versionCode 7
-        versionName "0.1.0"
+        versionCode 8
+        versionName "0.2.0"
 
-        buildConfigField "String", "VYNK_VERSION", "\"0.1.0\""
+        buildConfigField "String", "VYNK_VERSION", "\"0.2.0\""
+        buildConfigField "boolean", "MODERN", "false"
+        resValue "string", "login_footer", "VYNK 0.2.0 · Android 2.2 - 5.1"
         buildConfigField "String", "SUPABASE_URL", "\"${vynkProp('VYNK_SUPABASE_URL', 'https://byfeumokioaxkithjkao.supabase.co')}\""
         buildConfigField "String", "SUPABASE_ANON_KEY", "\"${vynkProp('VYNK_SUPABASE_ANON_KEY', '')}\""
     }
@@ -65,6 +67,6 @@ if (project.hasProperty('VYNK_KEYSTORE_FILE')) {
 }
 
 dependencies {
-    // VYNK 0.1.0 intentionally uses no third-party libraries.
+    // VYNK 0.2.0 intentionally uses no third-party libraries.
     // Everything is built on Java and framework APIs available since Android 2.2 (API 8).
 }

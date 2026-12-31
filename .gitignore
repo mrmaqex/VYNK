@@ -24,3 +24,5 @@ Thumbs.db
 *.jks
 *.keystore
 keystore.properties
+modern/build
+modern/.gradle

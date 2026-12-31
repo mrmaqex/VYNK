@@ -108,6 +108,11 @@ public final class Prefs {
         e.commit();
     }
 
+    /** Removes every saved draft (used on logout and account switch). */
+    public static void clearDrafts(Context c) {
+        drafts(c).edit().clear().commit();
+    }
+
     private static SharedPreferences drafts(Context c) {
         return c.getApplicationContext().getSharedPreferences(DRAFTS, Context.MODE_PRIVATE);
     }

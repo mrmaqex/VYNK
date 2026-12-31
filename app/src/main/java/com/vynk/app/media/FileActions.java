@@ -1,11 +1,13 @@
 package com.vynk.app.media;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
+import android.os.Build;
 import android.webkit.MimeTypeMap;
 
+import com.vynk.app.BuildConfig;
 import com.vynk.app.networking.VynkApi;
 import com.vynk.app.ui.Ui;
 import com.vynk.app.util.Errors;
@@ -83,14 +85,20 @@ public final class FileActions {
             return;
         }
         final Context app = a.getApplicationContext();
+        final String useName = name != null ? name : f.getName();
         Task.runBackground(new Runnable() {
             public void run() {
                 try {
-                    File dest = new File(downloadsDir(app), sanitize(name != null ? name : f.getName()));
+                    final File dest = new File(downloadsDir(app), sanitize(useName));
                     if (!dest.getAbsolutePath().equals(f.getAbsolutePath())) {
                         ImageLoader.writeFile(dest, ImageLoader.readFile(f));
                     }
-                    fire(a, dest, name != null ? name : f.getName(), mime);
+                    // startActivity and Toast must run on the main thread.
+                    Task.post(new Runnable() {
+                        public void run() {
+                            fire(a, dest, useName, mime);
+                        }
+                    });
                 } catch (final Throwable t) {
                     Task.post(new Runnable() {
                         public void run() {
@@ -106,14 +114,27 @@ public final class FileActions {
         fire(a, f, name != null ? name : f.getName(), mime);
     }
 
-    private static void fire(Activity a, File f, String name, String mime) {
+    private static void fire(final Activity a, final File f, final String name, final String mime) {
         try {
+            // Android 7+ blocks file:// URIs between apps for targetSdk 24+, so the modern app
+            // shares files through its content provider. The old-phone app keeps file:// URIs.
+            android.net.Uri uri = BuildConfig.MODERN ? LocalFileProvider.uriFor(a, f) : android.net.Uri.fromFile(f);
             Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setDataAndType(Uri.fromFile(f), mimeOf(a, name, mime));
+            i.setDataAndType(uri, mimeOf(a, name, mime));
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (Build.VERSION.SDK_INT >= 16) {
+                try {
+                    i.setClipData(ClipData.newRawUri(name == null ? "" : name, uri));
+                } catch (Throwable ignored) {
+                }
+            }
             a.startActivity(i);
         } catch (Throwable t) {
-            Ui.toast(a, "No app on this device can open this file.");
+            Task.post(new Runnable() {
+                public void run() {
+                    Ui.toast(a, "No app on this device can open this file.");
+                }
+            });
         }
     }
 }

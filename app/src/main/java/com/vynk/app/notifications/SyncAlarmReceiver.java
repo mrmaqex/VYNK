@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
+import com.vynk.app.BuildConfig;
 import com.vynk.app.auth.AuthManager;
 import com.vynk.app.util.Prefs;
 
@@ -12,6 +13,10 @@ public class SyncAlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (!AuthManager.get().isLoggedIn() || !Prefs.syncEnabled(context)) return;
+        if (BuildConfig.MODERN && android.os.Build.VERSION.SDK_INT >= 26) {
+            SyncJobService.scheduleNow(context);
+            return;
+        }
         try {
             Intent i = new Intent(context, SyncService.class);
             i.setAction(SyncService.ACTION_NOW);

@@ -1,5 +1,6 @@
 package com.vynk.app.messaging;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -7,6 +8,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -74,6 +76,7 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
     private static final int REQ_IMAGE = 51;
     private static final int REQ_VIDEO = 52;
     private static final int REQ_FILE = 53;
+    private static final int REQ_MIC = 71;
     private static final int MAX_MEDIA_BYTES = 20 * 1024 * 1024;
 
     private String convId;
@@ -560,6 +563,10 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
                 return;
             }
             if (peerBlocked || conv == null) return;
+            if (!hasMicPermission()) {
+                askMicPermission();
+                return;
+            }
             startRecording();
             return;
         }
@@ -1148,6 +1155,34 @@ public class ChatActivity extends BaseActivity implements SyncManager.Listener, 
     // ------------------------------------------------------------------
     // Voice recording
     // ------------------------------------------------------------------
+
+    private boolean hasMicPermission() {
+        try {
+            return checkCallingOrSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private void askMicPermission() {
+        if (Build.VERSION.SDK_INT >= 23) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+        } else {
+            toast("Allow microphone permission for Vynk in Android Settings, then try again.");
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == REQ_MIC) {
+            if (grantResults != null && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                if (peerBlocked || conv == null) return;
+                startRecording();
+            } else {
+                toast("Allow microphone permission for Vynk in Android Settings to record voice messages.");
+            }
+        }
+    }
 
     private void startRecording() {
         if (recording) return;

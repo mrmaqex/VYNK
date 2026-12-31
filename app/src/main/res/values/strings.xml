@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Vynk</string>
     <string name="app_tagline">STAY CONNECTED.</string>
-    <string name="version_name">0.1.0</string>
+    <string name="version_name">0.2.0</string>
     <string name="github_url">https://github.com/mrmaqex/VYNK</string>
 
     <string name="login_title">Welcome back</string>

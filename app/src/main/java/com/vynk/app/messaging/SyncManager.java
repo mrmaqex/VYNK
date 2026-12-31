@@ -74,7 +74,9 @@ public final class SyncManager {
                 boolean ok = false;
                 String error = null;
                 try {
-                    if (AuthManager.get().isLoggedIn() && Prefs.syncEnabled(app)) {
+                    if (AuthManager.get().isLoggedIn()) {
+                        // Background scheduling is gated by Prefs.syncEnabled; in-app sync always
+                        // runs so sending and receiving never stop when the user turns it off.
                         // Send queued messages first so the user's new message does not wait for the sync pull.
                         try {
                             OutboxManager.doFlush(app);

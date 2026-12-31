@@ -1,4 +1,4 @@
-name: Release assets (APK + Windows APPX)
+name: Release assets (APKs + Windows APPX)
 
 on:
   release:
@@ -8,7 +8,7 @@ on:
       tag:
         description: 'Release tag to attach dist/*.apk and the Windows APPX files to'
         required: true
-        default: 'v0.1.0'
+        default: 'v0.2.0'
 
 permissions:
   contents: write
@@ -27,9 +27,14 @@ jobs:
           TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
         run: |
           set -euo pipefail
-          ls -la dist/*.apk dist/Vynk-0.1.0-windows.appxbundle dist/Vynk.Windows.cer
+          VERSION="$(grep -oE 'versionName[[:space:]]+"[^"]+"' app/build.gradle | head -n1 | sed -E 's/.*"([^"]+)"/\1/')"
+          if [ -z "$VERSION" ]; then
+            echo "Could not read versionName from app/build.gradle" >&2
+            exit 1
+          fi
+          ls -la dist/*.apk "dist/Vynk-${VERSION}-windows.appxbundle" dist/Vynk.Windows.cer
           mkdir -p release-out
-          cp dist/*.apk dist/Vynk-0.1.0-windows.appxbundle dist/Vynk.Windows.cer release-out/
-          (cd dist && zip -q -r ../release-out/Vynk-0.1.0-windows-dependencies.zip windows-dependencies)
+          cp dist/*.apk "dist/Vynk-${VERSION}-windows.appxbundle" dist/Vynk.Windows.cer release-out/
+          (cd dist && zip -q -r "../release-out/Vynk-${VERSION}-windows-dependencies.zip" windows-dependencies)
           ls -la release-out
           gh release upload "$TAG" release-out/* --clobber
