@@ -430,9 +430,9 @@ namespace Vynk.Windows.Pages
             AddPanel.Visibility = Visibility.Collapsed;
         }
 
-        private void AddSearchBox_KeyDown(object sender, Windows.UI.Xaml.Input.KeyRoutedEventArgs e)
+        private void AddSearchBox_KeyDown(object sender, global::Windows.UI.Xaml.Input.KeyRoutedEventArgs e)
         {
-            if (e.Key == Windows.System.VirtualKey.Enter)
+            if (e.Key == global::Windows.System.VirtualKey.Enter)
             {
                 e.Handled = true;
                 var ignore = SearchToAddAsync();

@@ -103,7 +103,7 @@ namespace Vynk.Windows.Pages
             TextBlock nameText = new TextBlock();
             nameText.Text = name;
             nameText.FontSize = 15;
-            nameText.FontWeight = Windows.UI.Text.FontWeights.SemiBold;
+            nameText.FontWeight = global::Windows.UI.Text.FontWeights.SemiBold;
             nameText.Foreground = Theme.Brush("VynkForegroundBrush");
             nameText.TextTrimming = TextTrimming.CharacterEllipsis;
             nameText.MaxLines = 1;
